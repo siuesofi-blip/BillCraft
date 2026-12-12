@@ -1,7 +1,7 @@
 // BillCraft public client configuration.
-// Add your Supabase Project URL and Publishable (or anon public) key.
-// NEVER place a service_role or secret key in this file.
+// Publishable keys are intended for browser use. Keep RLS enabled.
+// NEVER place a Supabase secret/service_role key in this file.
 window.BILLCRAFT_SUPABASE = {
-  url: "",
-  anonKey: ""
+  url: "https://dsoesdiwlqrdzkaxqqta.supabase.co",
+  anonKey: "sb_publishable_jux4mYSWFih1JJF428tacA_NTV7xPlP"
 };

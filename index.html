@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100d19">
+  <meta name="description" content="BillCraft - Create professional invoices and quotes in seconds.">
+  <title>BillCraft — إدارة الفواتير</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="BillCraft home">
+        <span class="brand-mark">B</span><span>Bill<span class="brand-light">Craft</span></span>
+      </a>
+      <div class="workspace-label" data-i18n="workspace">مساحة العمل</div>
+      <nav class="nav">
+        <button class="nav-item active" data-page="dashboard"><span>▦</span><span data-i18n="dashboard">لوحة التحكم</span></button>
+        <button class="nav-item" data-page="invoices"><span>▤</span><span data-i18n="invoices">الفواتير</span></button>
+        <button class="nav-item" data-page="clients"><span>♙</span><span data-i18n="clients">العملاء</span></button>
+        <button class="nav-item" data-page="products"><span>◇</span><span data-i18n="products">المنتجات والخدمات</span></button>
+        <button class="nav-item" data-page="settings"><span>⚙</span><span data-i18n="settings">الإعدادات</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="offline-pill"><i></i><span data-i18n="offlineReady">جاهز للعمل دون إنترنت</span></div>
+        <div class="sidebar-note">BILLCRAFT <span>V1.0</span></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <div class="crumb"><span data-i18n="workspace">مساحة العمل</span><b>/</b><strong id="pageTitle" data-i18n="dashboard">لوحة التحكم</strong></div>
+        <div class="top-actions">
+          <select id="languageSelect" class="lang-select" aria-label="Language">
+            <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
+          </select>
+          <button class="avatar" id="avatarBtn" title="BillCraft">BC</button>
+        </div>
+      </header>
+      <section class="page active" id="page-dashboard">
+        <div class="welcome-row">
+          <div><p class="eyebrow" data-i18n="overview">نظرة عامة</p><h1 data-i18n="welcome">مرحباً بك في BillCraft</h1><p class="muted" data-i18n="welcomeSub">أنشئ فواتير احترافية وتابع نشاطك التجاري بسهولة.</p></div>
+          <button class="btn btn-primary" id="newInvoiceTop">＋ <span data-i18n="newInvoice">فاتورة جديدة</span></button>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon purple">▤</div><span data-i18n="totalInvoices">إجمالي الفواتير</span><strong id="statCount">0</strong><small data-i18n="allTime">كل الفترات</small></article>
+          <article class="stat-card"><div class="stat-icon green">✓</div><span data-i18n="paidAmount">المبالغ المحصلة</span><strong id="statPaid">0.00 DZD</strong><small data-i18n="paidInvoices">الفواتير المدفوعة</small></article>
+          <article class="stat-card"><div class="stat-icon orange">◷</div><span data-i18n="pendingAmount">المبالغ المستحقة</span><strong id="statPending">0.00 DZD</strong><small data-i18n="unpaidInvoices">الفواتير غير المدفوعة</small></article>
+        </div>
+        <div class="section-head"><div><h2 data-i18n="recentInvoices">أحدث الفواتير</h2><p class="muted" data-i18n="recentSub">آخر الفواتير التي أنشأتها</p></div><button class="btn btn-ghost" data-goto="invoices" data-i18n="viewAll">عرض الكل ←</button></div>
+        <div class="panel table-panel">
+          <div class="table-wrap"><table><thead><tr><th data-i18n="invoiceNo">رقم الفاتورة</th><th data-i18n="client">العميل</th><th data-i18n="date">التاريخ</th><th data-i18n="amount">المبلغ</th><th data-i18n="status">الحالة</th><th></th></tr></thead><tbody id="recentTable"><tr><td colspan="6" class="empty-cell" data-i18n="noInvoices">لا توجد فواتير بعد. أنشئ فاتورتك الأولى.</td></tr></tbody></table></div>
+        </div>
+        <div class="tip-card"><div class="tip-symbol">✦</div><div><b data-i18n="quickTip">نصيحة سريعة</b><p data-i18n="tipText">أضف بيانات نشاطك التجاري من الإعدادات لتظهر تلقائياً على فواتيرك القادمة.</p></div><button class="text-btn" data-goto="settings" data-i18n="openSettings">فتح الإعدادات</button></div>
+      </section>
+      <section class="page" id="page-invoices">
+        <div class="welcome-row"><div><p class="eyebrow" data-i18n="salesDocs">مستندات البيع</p><h1 data-i18n="invoices">الفواتير</h1><p class="muted" data-i18n="manageInvoices">أنشئ فواتيرك ونظّم مستنداتك.</p></div><button class="btn btn-primary" id="newInvoiceBtn">＋ <span data-i18n="newInvoice">فاتورة جديدة</span></button></div>
+        <div class="toolbar"><input id="invoiceSearch" class="search" type="search" placeholder="ابحث برقم الفاتورة أو اسم العميل..." data-i18n-placeholder="searchInvoices"><select id="statusFilter" class="filter"><option value="all" data-i18n="allStatuses">كل الحالات</option><option value="paid" data-i18n="paid">مدفوعة</option><option value="unpaid" data-i18n="unpaid">غير مدفوعة</option></select></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th data-i18n="invoiceNo">رقم الفاتورة</th><th data-i18n="client">العميل</th><th data-i18n="date">التاريخ</th><th data-i18n="dueDate">تاريخ الاستحقاق</th><th data-i18n="amount">المبلغ</th><th data-i18n="status">الحالة</th><th data-i18n="actions">إجراءات</th></tr></thead><tbody id="invoiceTable"><tr><td colspan="7" class="empty-cell" data-i18n="noInvoices">لا توجد فواتير بعد. أنشئ فاتورتك الأولى.</td></tr></tbody></table></div></div>
+      </section>
+      <section class="page" id="page-clients">
+        <div class="welcome-row"><div><p class="eyebrow" data-i18n="directory">دليل العملاء</p><h1 data-i18n="clients">العملاء</h1><p class="muted" data-i18n="clientsSub">احتفظ ببيانات عملائك للرجوع إليها بسرعة.</p></div><button class="btn btn-primary" id="addClientBtn">＋ <span data-i18n="addClient">إضافة عميل</span></button></div>
+        <div class="toolbar"><input id="clientSearch" class="search" type="search" placeholder="ابحث عن عميل..." data-i18n-placeholder="searchClients"></div>
+        <div class="client-grid" id="clientGrid"></div>
+      </section>
+      <section class="page" id="page-products">
+        <div class="welcome-row"><div><p class="eyebrow" data-i18n="catalog">كتالوجك</p><h1 data-i18n="products">المنتجات والخدمات</h1><p class="muted" data-i18n="productsSub">أضف العناصر التي تبيعها لتستخدمها في الفواتير.</p></div><button class="btn btn-primary" id="addProductBtn">＋ <span data-i18n="addProduct">إضافة عنصر</span></button></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th data-i18n="itemName">اسم العنصر</th><th data-i18n="description">الوصف</th><th data-i18n="unitPrice">سعر الوحدة</th><th data-i18n="actions">إجراءات</th></tr></thead><tbody id="productTable"></tbody></table></div></div>
+      </section>
+      <section class="page" id="page-settings">
+        <div class="welcome-row"><div><p class="eyebrow" data-i18n="preferences">التفضيلات</p><h1 data-i18n="settings">الإعدادات</h1><p class="muted" data-i18n="settingsSub">خصص بيانات نشاطك التجاري والفواتير.</p></div></div>
+        <div class="settings-layout">
+          <form class="panel settings-form" id="settingsForm">
+            <h2 data-i18n="businessProfile">بيانات النشاط التجاري</h2>
+            <label><span data-i18n="businessName">اسم النشاط التجاري</span><input name="businessName" placeholder="مثال: متجر الأمل"></label>
+            <div class="form-two"><label><span data-i18n="email">البريد الإلكتروني</span><input name="email" type="email" placeholder="hello@example.com"></label><label><span data-i18n="phone">رقم الهاتف</span><input name="phone" placeholder="+213 ..."></label></div>
+            <label><span data-i18n="address">العنوان</span><textarea name="address" rows="2" placeholder="المدينة، البلد"></textarea></label>
+            <div class="form-two"><label><span data-i18n="defaultCurrency">العملة الافتراضية</span><select name="currency"><option value="DZD">DZD — الدينار الجزائري</option><option value="EUR">EUR — اليورو</option><option value="USD">USD — الدولار</option><option value="GBP">GBP — الجنيه الإسترليني</option><option value="MAD">MAD — الدرهم المغربي</option><option value="SAR">SAR — الريال السعودي</option></select></label><label><span data-i18n="taxDefault">الضريبة الافتراضية (%)</span><input name="tax" type="number" min="0" max="100" step="0.01" value="0"></label></div>
+            <button class="btn btn-primary" type="submit" data-i18n="saveSettings">حفظ الإعدادات</button><span class="form-message" id="settingsMessage"></span>
+          </form>
+          <div class="panel data-panel"><h2 data-i18n="dataManagement">إدارة البيانات</h2><p class="muted" data-i18n="dataDesc">بياناتك محفوظة على هذا الجهاز فقط. أنشئ نسخة احتياطية بانتظام.</p><button class="btn btn-secondary full" id="exportData" data-i18n="backup">تنزيل نسخة احتياطية</button><label class="btn btn-ghost full file-label"><span data-i18n="restore">استعادة نسخة احتياطية</span><input type="file" id="importData" accept="application/json"></label><button class="btn btn-danger full" id="clearData" data-i18n="clearData">حذف جميع البيانات</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><div><p class="eyebrow">BILLCRAFT</p><h2 id="modalTitle">فاتورة جديدة</h2></div><button class="icon-btn" id="closeModal" aria-label="Close">✕</button></div>
+      <form id="invoiceForm">
+        <input type="hidden" name="id">
+        <div class="form-two"><label><span data-i18n="invoiceNo">رقم الفاتورة</span><input name="number" required></label><label><span data-i18n="date">التاريخ</span><input name="date" type="date" required></label></div>
+        <div class="form-two"><label><span data-i18n="client">العميل</span><select name="clientId" id="invoiceClient"><option value="">— اختر عميلاً —</option></select></label><label><span data-i18n="dueDate">تاريخ الاستحقاق</span><input name="dueDate" type="date"></label></div>
+        <div class="items-head"><b data-i18n="invoiceItems">عناصر الفاتورة</b><button type="button" class="text-btn" id="addLine">＋ <span data-i18n="addLine">إضافة سطر</span></button></div>
+        <div id="invoiceLines"></div>
+        <div class="form-two totals-inputs"><label><span data-i18n="discount">الخصم (%)</span><input name="discount" type="number" min="0" max="100" step="0.01" value="0"></label><label><span data-i18n="tax">الضريبة (%)</span><input name="tax" type="number" min="0" max="100" step="0.01" value="0"></label></div>
+        <label><span data-i18n="notes">ملاحظات</span><textarea name="notes" rows="2" placeholder="..."></textarea></label>
+        <div class="modal-footer"><button type="button" class="btn btn-ghost" id="cancelModal" data-i18n="cancel">إلغاء</button><button type="submit" class="btn btn-primary" data-i18n="saveInvoice">حفظ الفاتورة</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="smallModalBackdrop"><div class="modal small-modal" role="dialog" aria-modal="true"><div class="modal-head"><h2 id="smallModalTitle"></h2><button class="icon-btn" id="closeSmallModal">✕</button></div><form id="smallForm"></form></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

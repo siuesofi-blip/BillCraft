@@ -91,7 +91,7 @@
       <div class="modal-head"><div><p class="eyebrow">BILLCRAFT</p><h2 id="modalTitle">فاتورة جديدة</h2></div><button class="icon-btn" id="closeModal" aria-label="Close">✕</button></div>
       <form id="invoiceForm">
         <input type="hidden" name="id">
-        <div class="form-two"><label><span data-i18n="invoiceNo">رقم الفاتورة</span><input name="number" required></label><label><span data-i18n="date">التاريخ</span><input name="date" type="date" required></label></div>
+        <div class="form-two"><label><span data-i18n="invoiceNo">رقم الفاتورة</span><input name="number" required maxlength="60"></label><label><span data-i18n="date">التاريخ</span><input name="date" type="date" required></label></div><label><span data-i18n="currency">العملة</span><select name="currency"><option value="DZD">DZD — الدينار الجزائري</option><option value="EUR">EUR — Euro</option><option value="USD">USD — US Dollar</option><option value="GBP">GBP — Pound Sterling</option><option value="MAD">MAD — Moroccan Dirham</option><option value="SAR">SAR — Saudi Riyal</option></select></label>
         <div class="form-two"><label><span data-i18n="client">العميل</span><select name="clientId" id="invoiceClient"><option value="">— اختر عميلاً —</option></select></label><label><span data-i18n="dueDate">تاريخ الاستحقاق</span><input name="dueDate" type="date"></label></div>
         <div class="items-head"><b data-i18n="invoiceItems">عناصر الفاتورة</b><button type="button" class="text-btn" id="addLine">＋ <span data-i18n="addLine">إضافة سطر</span></button></div>
         <div id="invoiceLines"></div>

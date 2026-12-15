@@ -50,6 +50,7 @@
           <article class="stat-card"><div class="stat-icon purple">▤</div><span data-i18n="totalInvoices">إجمالي الفواتير</span><strong id="statCount">0</strong><small data-i18n="allTime">كل الفترات</small></article>
           <article class="stat-card"><div class="stat-icon green">✓</div><span data-i18n="paidAmount">المبالغ المحصلة</span><strong id="statPaid">0.00 DZD</strong><small data-i18n="paidInvoices">الفواتير المدفوعة</small></article>
           <article class="stat-card"><div class="stat-icon orange">◷</div><span data-i18n="pendingAmount">المبالغ المستحقة</span><strong id="statPending">0.00 DZD</strong><small data-i18n="unpaidInvoices">الفواتير غير المدفوعة</small></article>
+          <article class="stat-card"><div class="stat-icon orange">!</div><span data-i18n="overdueInvoices">الفواتير المتأخرة</span><strong id="statOverdue">0</strong><small data-i18n="overdue">متأخرة</small></article>
         </div>
         <div class="section-head"><div><h2 data-i18n="recentInvoices">أحدث الفواتير</h2><p class="muted" data-i18n="recentSub">آخر الفواتير التي أنشأتها</p></div><button class="btn btn-ghost" data-goto="invoices" data-i18n="viewAll">عرض الكل ←</button></div>
         <div class="panel table-panel">
@@ -59,7 +60,7 @@
       </section>
       <section class="page" id="page-invoices">
         <div class="welcome-row"><div><p class="eyebrow" data-i18n="salesDocs">مستندات البيع</p><h1 data-i18n="invoices">الفواتير</h1><p class="muted" data-i18n="manageInvoices">أنشئ فواتيرك ونظّم مستنداتك.</p></div><button class="btn btn-primary" id="newInvoiceBtn">＋ <span data-i18n="newInvoice">فاتورة جديدة</span></button></div>
-        <div class="toolbar"><input id="invoiceSearch" class="search" type="search" placeholder="ابحث برقم الفاتورة أو اسم العميل..." data-i18n-placeholder="searchInvoices"><select id="statusFilter" class="filter"><option value="all" data-i18n="allStatuses">كل الحالات</option><option value="paid" data-i18n="paid">مدفوعة</option><option value="unpaid" data-i18n="unpaid">غير مدفوعة</option></select></div>
+        <div class="toolbar"><button class="btn btn-secondary" id="exportInvoicesCSV" type="button" data-i18n="exportCSV">تصدير CSV</button><input id="invoiceSearch" class="search" type="search" placeholder="ابحث برقم الفاتورة أو اسم العميل..." data-i18n-placeholder="searchInvoices"><select id="statusFilter" class="filter"><option value="all" data-i18n="allStatuses">كل الحالات</option><option value="paid" data-i18n="paid">مدفوعة</option><option value="unpaid" data-i18n="unpaid">غير مدفوعة</option><option value="overdue" data-i18n="overdue">متأخرة</option></select></div>
         <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th data-i18n="invoiceNo">رقم الفاتورة</th><th data-i18n="client">العميل</th><th data-i18n="date">التاريخ</th><th data-i18n="dueDate">تاريخ الاستحقاق</th><th data-i18n="amount">المبلغ</th><th data-i18n="status">الحالة</th><th data-i18n="actions">إجراءات</th></tr></thead><tbody id="invoiceTable"><tr><td colspan="7" class="empty-cell" data-i18n="noInvoices">لا توجد فواتير بعد. أنشئ فاتورتك الأولى.</td></tr></tbody></table></div></div>
       </section>
       <section class="page" id="page-clients">

@@ -12,3 +12,5 @@ body.auth-required .app-shell{display:none}.auth-screen{min-height:100vh;display
 .toolbar #exportInvoicesCSV{flex-shrink:0}
 @media(max-width:1050px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.toolbar{flex-wrap:wrap}.toolbar #exportInvoicesCSV{width:100%}.stats-grid{grid-template-columns:1fr 1fr}.stat-card{padding:14px}.stat-card strong{font-size:16px}}
+
+.status.accepted{background:#16372f;color:#68dcb2}.status.rejected{background:#48212b;color:#ff9aa7}.status.expired{background:#3a3443;color:#c2b8cf}.status.sent{background:#292c49;color:#b8bfff}.quote-status-select{max-width:100px;background:#171321;color:#ddd;border:1px solid #393047;border-radius:7px;padding:6px;font-size:11px}

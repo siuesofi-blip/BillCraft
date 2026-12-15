@@ -8,7 +8,7 @@
   <title>BillCraft — إدارة الفواتير</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body class="auth-required">
 <section class="auth-screen" id="authScreen"><div class="auth-card"><a class="brand auth-brand" href="#"><span class="brand-mark">B</span><span>Bill<span class="brand-light">Craft</span></span></a><p class="eyebrow">YOUR BUSINESS, IN SYNC</p><h1 id="authTitle">أنشئ حسابك</h1><p class="muted" id="authDescription">سجّل الدخول لحفظ فواتيرك ومزامنتها بأمان بين أجهزتك.</p><form id="authForm"><label><span>البريد الإلكتروني</span><input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com"></label><label id="passwordLabel"><span>كلمة المرور</span><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="8 أحرف على الأقل"></label><button class="btn btn-primary full" id="authSubmit" type="submit">إنشاء حساب</button></form><p class="auth-message" id="authMessage" role="status"></p><div class="auth-links"><button type="button" id="authMode">لديك حساب؟ تسجيل الدخول</button><button type="button" id="forgotPassword">نسيت كلمة المرور؟</button></div><p class="auth-links" style="justify-content:center;margin-top:10px"><button type="button" id="resendVerification">إعادة إرسال رسالة التحقق</button></p><p class="auth-foot">تتم حماية بيانات كل حساب بشكل منفصل. لا تشارك كلمة مرورك مع أحد.</p><div class="setup-warning" id="setupWarning" hidden>يلزم ربط قاعدة بيانات BillCraft السحابية أولاً. راجع ملف SUPABASE_SETUP_AR.md.</div></div></section>
@@ -109,6 +109,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

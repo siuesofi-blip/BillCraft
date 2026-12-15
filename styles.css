@@ -14,3 +14,6 @@ body.auth-required .app-shell{display:none}.auth-screen{min-height:100vh;display
 @media(max-width:560px){.toolbar{flex-wrap:wrap}.toolbar #exportInvoicesCSV{width:100%}.stats-grid{grid-template-columns:1fr 1fr}.stat-card{padding:14px}.stat-card strong{font-size:16px}}
 
 .status.accepted{background:#16372f;color:#68dcb2}.status.rejected{background:#48212b;color:#ff9aa7}.status.expired{background:#3a3443;color:#c2b8cf}.status.sent{background:#292c49;color:#b8bfff}.quote-status-select{max-width:100px;background:#171321;color:#ddd;border:1px solid #393047;border-radius:7px;padding:6px;font-size:11px}
+
+/* Business identity assets */
+.media-settings{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}.media-settings h3{font-size:14px;margin:0 0 6px}.media-settings>p{font-size:12px}.media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.media-field{min-width:0;background:#100d18;border:1px solid var(--line);border-radius:12px;padding:12px}.media-field label{display:block;margin:0 0 10px!important}.media-field input{font-size:11px;padding:8px!important}.media-field img{display:block;max-width:100%;max-height:90px;object-fit:contain;margin:10px auto 4px}.media-field img[hidden],.media-field button[hidden]{display:none}@media(max-width:560px){.media-grid{grid-template-columns:1fr}}

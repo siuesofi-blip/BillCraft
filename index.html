@@ -20,7 +20,7 @@
       <div class="workspace-label" data-i18n="workspace">مساحة العمل</div>
       <nav class="nav">
         <button class="nav-item active" data-page="dashboard"><span>▦</span><span data-i18n="dashboard">لوحة التحكم</span></button>
-        <button class="nav-item" data-page="invoices"><span>▤</span><span data-i18n="invoices">الفواتير</span></button>
+        <button class="nav-item" data-page="invoices"><span>▤</span><span data-i18n="invoices">الفواتير</span></button><button class="nav-item" data-page="quotes"><span>▧</span><span>عروض الأسعار</span></button>
         <button class="nav-item" data-page="clients"><span>♙</span><span data-i18n="clients">العملاء</span></button>
         <button class="nav-item" data-page="products"><span>◇</span><span data-i18n="products">المنتجات والخدمات</span></button>
         <button class="nav-item" data-page="settings"><span>⚙</span><span data-i18n="settings">الإعدادات</span></button>
@@ -63,6 +63,7 @@
         <div class="toolbar"><button class="btn btn-secondary" id="exportInvoicesCSV" type="button" data-i18n="exportCSV">تصدير CSV</button><input id="invoiceSearch" class="search" type="search" placeholder="ابحث برقم الفاتورة أو اسم العميل..." data-i18n-placeholder="searchInvoices"><select id="statusFilter" class="filter"><option value="all" data-i18n="allStatuses">كل الحالات</option><option value="paid" data-i18n="paid">مدفوعة</option><option value="unpaid" data-i18n="unpaid">غير مدفوعة</option><option value="overdue" data-i18n="overdue">متأخرة</option></select></div>
         <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th data-i18n="invoiceNo">رقم الفاتورة</th><th data-i18n="client">العميل</th><th data-i18n="date">التاريخ</th><th data-i18n="dueDate">تاريخ الاستحقاق</th><th data-i18n="amount">المبلغ</th><th data-i18n="status">الحالة</th><th data-i18n="actions">إجراءات</th></tr></thead><tbody id="invoiceTable"><tr><td colspan="7" class="empty-cell" data-i18n="noInvoices">لا توجد فواتير بعد. أنشئ فاتورتك الأولى.</td></tr></tbody></table></div></div>
       </section>
+      <section class="page" id="page-quotes"><div class="welcome-row"><div><p class="eyebrow">SALES</p><h1>عروض الأسعار</h1><p class="muted">أنشئ عرضاً وأرسله للعميل ثم حوّله إلى فاتورة عند الموافقة.</p></div><button class="btn btn-primary" id="newQuoteBtn">＋ عرض سعر جديد</button></div><div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح حتى</th><th>المبلغ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="quoteTable"></tbody></table></div></div></section>
       <section class="page" id="page-clients">
         <div class="welcome-row"><div><p class="eyebrow" data-i18n="directory">دليل العملاء</p><h1 data-i18n="clients">العملاء</h1><p class="muted" data-i18n="clientsSub">احتفظ ببيانات عملائك للرجوع إليها بسرعة.</p></div><button class="btn btn-primary" id="addClientBtn">＋ <span data-i18n="addClient">إضافة عميل</span></button></div>
         <div class="toolbar"><input id="clientSearch" class="search" type="search" placeholder="ابحث عن عميل..." data-i18n-placeholder="searchClients"></div>

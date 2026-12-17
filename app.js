@@ -286,7 +286,7 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
    try{
     if($("#syncStatus")?.dataset.state==="conflict"){
      const recoveryKey=DB_KEY+"_"+currentUser.id+"_recovery_backup";
-     let backupData=db;
+     let backupData=conflictRecoveryData||db;
      try{const saved=JSON.parse(localStorage.getItem(recoveryKey)||"null");if(saved?.data&&!conflictRecoveryData)backupData=normalizeDB(saved.data)}catch{}
      const msg=currentLang==="ar"?"يوجد تعارض بين نسختين. سيتم تنزيل نسخة احتياطية من بيانات هذا الجهاز أولاً، ثم تحميل النسخة السحابية الأحدث دون استبدالها ببيانات الجهاز. هل تريد المتابعة؟":currentLang==="fr"?"Conflit détecté. Une sauvegarde locale sera téléchargée avant de charger la dernière version cloud. Continuer ?":"A conflict exists. A local backup will be downloaded before loading the latest cloud copy without overwriting it. Continue?";
      if(!confirm(msg))return;

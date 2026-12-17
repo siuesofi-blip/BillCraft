@@ -34,7 +34,7 @@ async function syncCloud(){
   let write;
   if(remote.data){
    const remoteStamp=remote.data.updated_at||"",remoteTime=Date.parse(remoteStamp);
-   if(!Number.isFinite(remoteTime)||remoteTime>=localTime){
+   if(BillCraftSyncSafety.shouldRejectRemoteWrite(remoteStamp,stamp)){
     const conflict=new Error("توجد نسخة سحابية مساوية أو أحدث من بيانات هذا الجهاز. لم أستبدلها.");
     conflict.name="BillCraftConflictError";throw conflict;
    }
@@ -45,7 +45,7 @@ async function syncCloud(){
   }else{
    write=await cloud.from("billcraft_data").insert({user_id:userId,payload:snapshot,updated_at:stamp}).select("updated_at").single();
    if(write.error){
-    if(write.error.code==="23505"){const conflict=new Error("أنشأ جهاز آخر نسخة سحابية في الوقت نفسه. لم أستبدل بياناته.");conflict.name="BillCraftConflictError";throw conflict}
+    if(BillCraftSyncSafety.isUniqueViolation(write.error)){const conflict=new Error("أنشأ جهاز آخر نسخة سحابية في الوقت نفسه. لم أستبدل بياناته.");conflict.name="BillCraftConflictError";throw conflict}
     throw write.error;
    }
   }
@@ -117,7 +117,7 @@ async function loadCloudData(user){
   const stamp=localStamp||new Date().toISOString();
   const w=await cloud.from("billcraft_data").insert({user_id:user.id,payload:db,updated_at:stamp}).select("updated_at").single();
   if(w.error){
-   if(w.error.code!=="23505")throw w.error;
+   if(!BillCraftSyncSafety.isUniqueViolation(w.error))throw w.error;
    await saveRecoveryCopy(key,db);
    const latest=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
    if(latest.error)throw latest.error;

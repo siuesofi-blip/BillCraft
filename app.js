@@ -25,27 +25,36 @@ async function syncCloud(){
  const job=async()=>{
   if(!currentUser||currentUser.id!==userId||!cloud)return;
   const key=DB_KEY+"_"+userId,raw=localStorage.getItem(key);
-  const snapshot=raw?JSON.parse(raw):JSON.parse(JSON.stringify(db));
-  const stamp=localStorage.getItem(key+"_updated")||new Date().toISOString();
+  const snapshot=raw?normalizeDB(JSON.parse(raw)):normalizeDB(db);
+  const stamp=localStorage.getItem(key+"_updated")||"";
+  const localTime=Date.parse(stamp);
+  if(!Number.isFinite(localTime))throw new Error("تعذر تحديد إصدار البيانات المحلية؛ نزّل نسخة احتياطية قبل المتابعة.");
   const remote=await cloud.from("billcraft_data").select("updated_at").eq("user_id",userId).maybeSingle();
   if(remote.error)throw remote.error;
   let write;
   if(remote.data){
-   const remoteStamp=remote.data.updated_at||"";
-   if(remoteStamp&&Date.parse(remoteStamp)>Date.parse(stamp)){
-    const conflict=new Error("توجد نسخة سحابية أحدث من بيانات هذا الجهاز. لم أكتب فوقها حفاظاً على بياناتك.");
+   const remoteStamp=remote.data.updated_at||"",remoteTime=Date.parse(remoteStamp);
+   if(!Number.isFinite(remoteTime)||remoteTime>=localTime){
+    const conflict=new Error("توجد نسخة سحابية مساوية أو أحدث من بيانات هذا الجهاز. لم أستبدلها.");
     conflict.name="BillCraftConflictError";throw conflict;
    }
-   write=await cloud.from("billcraft_data").update({payload:snapshot,updated_at:stamp}).eq("user_id",userId).eq("updated_at",remoteStamp).select("updated_at").maybeSingle();
+   write=await cloud.from("billcraft_data").update({payload:snapshot,updated_at:stamp})
+    .eq("user_id",userId).eq("updated_at",remoteStamp).select("updated_at").maybeSingle();
    if(write.error)throw write.error;
-   if(!write.data){const conflict=new Error("تغيرت البيانات السحابية من جهاز آخر أثناء الحفظ. لم يتم استبدالها.");conflict.name="BillCraftConflictError";throw conflict}
+   if(!write.data){const conflict=new Error("تغيرت النسخة السحابية أثناء الحفظ من جهاز آخر. لم يتم استبدالها.");conflict.name="BillCraftConflictError";throw conflict}
   }else{
-   write=await cloud.from("billcraft_data").upsert({user_id:userId,payload:snapshot,updated_at:stamp},{onConflict:"user_id"}).select("updated_at").single();
-   if(write.error)throw write.error;
+   write=await cloud.from("billcraft_data").insert({user_id:userId,payload:snapshot,updated_at:stamp}).select("updated_at").single();
+   if(write.error){
+    if(write.error.code==="23505"){const conflict=new Error("أنشأ جهاز آخر نسخة سحابية في الوقت نفسه. لم أستبدل بياناته.");conflict.name="BillCraftConflictError";throw conflict}
+    throw write.error;
+   }
   }
   const verify=await cloud.from("billcraft_data").select("updated_at").eq("user_id",userId).maybeSingle();
   if(verify.error)throw verify.error;
-  if(!verify.data||Date.parse(verify.data.updated_at)!==Date.parse(stamp))throw Error("تعذر تأكيد حفظ النسخة السحابية");
+  if(!verify.data||verify.data.updated_at!==stamp){
+   const conflict=new Error("تغيرت النسخة السحابية قبل تأكيد الحفظ. أعد تحميل أحدث نسخة لتجنب فقدان التعديلات.");
+   conflict.name="BillCraftConflictError";throw conflict;
+  }
   if(currentUser&&currentUser.id===userId){
    if(localStorage.getItem(key+"_updated")===stamp)setSyncStatus("تم الحفظ السحابي والتحقق منه","ok");
    else{setSyncStatus("هناك تغييرات أحدث تنتظر المزامنة…","busy");clearTimeout(syncTimer);syncTimer=setTimeout(()=>void syncCloud(),900)}
@@ -58,6 +67,22 @@ async function syncCloud(){
  });
  return syncQueue;
 }
+async function saveRecoveryCopy(key,data){
+ try{localStorage.setItem(key+"_recovery_backup",JSON.stringify({savedAt:new Date().toISOString(),data:normalizeDB(data)}));return true}
+ catch(err){console.warn("BillCraft recovery backup could not be stored:",err);return false}
+}
+async function loadLatestCloudData(user){
+ const key=DB_KEY+"_"+user.id;
+ const r=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
+ if(r.error)throw r.error;
+ if(!r.data||!r.data.payload)throw Error("لا توجد نسخة سحابية قابلة للاستعادة.");
+ const raw=localStorage.getItem(key);
+ if(raw){try{await saveRecoveryCopy(key,JSON.parse(raw))}catch{}}
+ db=normalizeDB(r.data.payload);
+ localStorage.setItem(key,JSON.stringify(db));
+ localStorage.setItem(key+"_updated",r.data.updated_at||new Date().toISOString());
+ fillSettings();renderAll();setSyncStatus("تم تحميل أحدث نسخة سحابية دون الكتابة فوقها","ok");
+}
 async function loadCloudData(user){
  setSyncStatus("جارٍ تحميل بياناتك…","busy");
  const key=DB_KEY+"_"+user.id,cached=localStorage.getItem(key),localStamp=localStorage.getItem(key+"_updated");
@@ -65,34 +90,47 @@ async function loadCloudData(user){
  if(cached){try{localData=normalizeDB(JSON.parse(cached))}catch{localData=null}}
  const r=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
  if(r.error)throw r.error;
- const cloudStamp=r.data&&r.data.updated_at||"";
- if(localData&&localStamp&&(!cloudStamp||Date.parse(localStamp)>=Date.parse(cloudStamp))){
-  db=localData;
-  if(r.data){
-   const w=await cloud.from("billcraft_data").update({payload:db,updated_at:localStamp}).eq("user_id",user.id).eq("updated_at",cloudStamp).select("updated_at").maybeSingle();
+ const remote=r.data,cloudStamp=remote&&remote.updated_at||"";
+ let conflictDetected=false;
+ if(remote&&remote.payload){
+  const localTime=Date.parse(localStamp||""),cloudTime=Date.parse(cloudStamp||"");
+  const localSerialized=localData?JSON.stringify(localData):"",remoteData=normalizeDB(remote.payload),remoteSerialized=JSON.stringify(remoteData);
+  if(localData&&Number.isFinite(localTime)&&Number.isFinite(cloudTime)&&localTime>cloudTime){
+   const w=await cloud.from("billcraft_data").update({payload:localData,updated_at:localStamp})
+    .eq("user_id",user.id).eq("updated_at",cloudStamp).select("updated_at").maybeSingle();
    if(w.error)throw w.error;
-   if(!w.data){const conflict=new Error("تغيرت النسخة السحابية أثناء تسجيل الدخول. أعد المزامنة لتجنب استبدال بيانات أحدث.");conflict.name="BillCraftConflictError";throw conflict}
+   if(w.data){
+    const check=await cloud.from("billcraft_data").select("updated_at").eq("user_id",user.id).maybeSingle();
+    if(check.error)throw check.error;
+    if(check.data&&check.data.updated_at===localStamp){db=localData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",localStamp)}
+    else{await saveRecoveryCopy(key,localData);db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",check.data?.updated_at||cloudStamp);conflictDetected=true}
+   }else{await saveRecoveryCopy(key,localData);db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp);conflictDetected=true}
   }else{
-   const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:localStamp},{onConflict:"user_id"});
-   if(w.error)throw w.error;
+   if(localData&&localSerialized!==remoteSerialized){
+    await saveRecoveryCopy(key,localData);
+    if(Number.isFinite(localTime)&&Number.isFinite(cloudTime)&&localTime===cloudTime)conflictDetected=true;
+   }
+   db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp||new Date().toISOString());
   }
- }else if(r.data&&r.data.payload){
-  if(localData&&localStamp){
-   try{localStorage.setItem(key+"_recovery_backup",JSON.stringify({savedAt:new Date().toISOString(),data:localData}))}catch(err){console.warn("BillCraft recovery backup could not be stored:",err)}
-  }
-  db=normalizeDB(r.data.payload);
-  localStorage.setItem(key,JSON.stringify(db));
-  localStorage.setItem(key+"_updated",cloudStamp||new Date().toISOString());
  }else{
   db=localData||(!localStorage.getItem("bc_legacy_migrated")?loadDB():structuredClone(defaults));
   const stamp=localStamp||new Date().toISOString();
-  const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:stamp},{onConflict:"user_id"});
-  if(w.error)throw w.error;
-  localStorage.setItem("bc_legacy_migrated","1");
-  localStorage.setItem(key,JSON.stringify(db));
-  localStorage.setItem(key+"_updated",stamp);
+  const w=await cloud.from("billcraft_data").insert({user_id:user.id,payload:db,updated_at:stamp}).select("updated_at").single();
+  if(w.error){
+   if(w.error.code!=="23505")throw w.error;
+   await saveRecoveryCopy(key,db);
+   const latest=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
+   if(latest.error)throw latest.error;
+   if(!latest.data?.payload)throw w.error;
+   db=normalizeDB(latest.data.payload);localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",latest.data.updated_at||new Date().toISOString());conflictDetected=true;
+  }else{
+   localStorage.setItem("bc_legacy_migrated","1");
+   localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",w.data.updated_at||stamp);
+  }
  }
- fillSettings();renderAll();setSyncStatus("تمت المزامنة الآن","ok");
+ fillSettings();renderAll();
+ if(conflictDetected)setSyncStatus("تم تحميل النسخة السحابية وحفظ نسخة استرداد محلية؛ راجع التعارض قبل متابعة العمل","conflict");
+ else setSyncStatus("تمت المزامنة الآن","ok");
 }
 async function activateSession(session){if(sessionActivation)return sessionActivation;currentUser=session.user;sessionActivation=(async()=>{try{await loadCloudData(currentUser);hideAuth()}catch(err){if(!navigator.onLine){const cached=localStorage.getItem(DB_KEY+"_"+currentUser.id);if(cached){try{db=normalizeDB(JSON.parse(cached));fillSettings();renderAll();hideAuth();setSyncStatus("وضع عدم الاتصال — ستتم المزامنة عند عودة الإنترنت","busy");return}catch{}}}currentUser=null;showAuth("تعذر تحميل بيانات الحساب: "+(err.message||"تحقق من إعداد قاعدة البيانات"))}})();try{return await sessionActivation}finally{sessionActivation=null}}
 function renderAuthMode(){const s=authMode==="signup",r=authMode==="reset",n=authMode==="newpassword";$("#authTitle").textContent=s?"أنشئ حسابك":r?"استعادة كلمة المرور":n?"تعيين كلمة مرور جديدة":"تسجيل الدخول";$("#authDescription").textContent=r?"أدخل بريدك لإرسال رابط الاستعادة.":n?"أدخل كلمة مرور جديدة لحسابك.":"سجّل الدخول لحفظ فواتيرك ومزامنتها بأمان بين أجهزتك.";$("#authSubmit").textContent=s?"إنشاء حساب":r?"إرسال رابط الاستعادة":n?"حفظ كلمة المرور الجديدة":"تسجيل الدخول";$("#passwordLabel").hidden=r;$("#passwordLabel span").textContent=n?"كلمة المرور الجديدة":"كلمة المرور";$("#authPassword").placeholder=n?"أدخل كلمة مرور جديدة":"8 أحرف على الأقل";$("#authPassword").autocomplete=n?"new-password":"current-password";$("#authPassword").required=!r;$("#authPassword").value="";$("#authMode").hidden=r||n;$("#forgotPassword").hidden=r||n;$("#resendVerification").hidden=r||n}
@@ -233,23 +271,26 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
  const syncButton=$("#syncNowBtn"),installButton=$("#installAppBtn");
  let installPrompt=null;
  if(syncButton)syncButton.addEventListener("click",async()=>{
-   if(!navigator.onLine){toast(currentLang==="ar"?"لا يوجد اتصال بالإنترنت. ستتم المزامنة عند عودته.":currentLang==="fr"?"Aucune connexion Internet. La synchronisation reprendra en ligne.":"Sync will resume when online.");return}
+   if(!navigator.onLine){toast(currentLang==="ar"?"لا يوجد اتصال بالإنترنت. ستتم المزامنة عند عودته.":"Sync will resume when online.");return}
    if(!currentUser||!cloud){toast(currentLang==="ar"?"سجّل الدخول أولاً.":"Please sign in first.");return}
    syncButton.disabled=true;
    try{
     if($("#syncStatus")?.dataset.state==="conflict"){
-     const msg=currentLang==="ar"?"هناك نسخة أحدث في السحابة. سيتم تنزيل نسخة احتياطية من بيانات هذا الجهاز ثم تحميل النسخة السحابية. هل تريد المتابعة؟":"A newer cloud copy exists. A local backup will be downloaded before loading it. Continue?";
+     const recoveryKey=DB_KEY+"_"+currentUser.id+"_recovery_backup";
+     let backupData=db;
+     try{const saved=JSON.parse(localStorage.getItem(recoveryKey)||"null");if(saved?.data)backupData=normalizeDB(saved.data)}catch{}
+     const msg=currentLang==="ar"?"يوجد تعارض بين نسختين. سيتم تنزيل نسخة احتياطية من بيانات هذا الجهاز أولاً، ثم تحميل النسخة السحابية الأحدث دون استبدالها ببيانات الجهاز. هل تريد المتابعة؟":currentLang==="fr"?"Conflit détecté. Une sauvegarde locale sera téléchargée avant de charger la dernière version cloud. Continuer ?":"A conflict exists. A local backup will be downloaded before loading the latest cloud copy without overwriting it. Continue?";
      if(!confirm(msg))return;
-     const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-     a.href=url;a.download="billcraft-local-conflict-backup-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
-     await loadCloudData(currentUser);
-     toast(currentLang==="ar"?"تم حفظ نسخة محلية احتياطية وتحميل أحدث نسخة سحابية.":"Local backup downloaded and latest cloud copy loaded.");
+     const blob=new Blob([JSON.stringify(backupData,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+     a.href=url;a.download="billcraft-conflict-recovery-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+     await loadLatestCloudData(currentUser);
+     toast(currentLang==="ar"?"تم تنزيل النسخة الاحتياطية وتحميل أحدث نسخة سحابية.":"Backup downloaded and latest cloud copy loaded.");
     }else{
      await syncCloud();
      const state=$("#syncStatus")?.dataset.state;
-     toast(state==="conflict"?(currentLang==="ar"?"تعارض في البيانات؛ لم يتم استبدال النسخة السحابية. اضغط مزامنة مرة أخرى لحلّه بأمان.":"Data conflict detected; cloud data was not overwritten. Sync again to resolve safely."):state==="error"?(currentLang==="ar"?"فشلت المزامنة. احتفظ بنسخة احتياطية.":"Sync failed. Keep a backup."):(currentLang==="ar"?"تمت محاولة المزامنة والتحقق من الحفظ.":"Sync verified."));
+     toast(state==="conflict"?(currentLang==="ar"?"اكتُشف تعارض؛ لم يتم استبدال النسخة السحابية. اضغط مزامنة مرة أخرى لمراجعته بأمان.":"Conflict detected; cloud data was not overwritten. Press Sync again to review safely."):state==="error"?(currentLang==="ar"?"فشلت المزامنة. احتفظ بنسخة احتياطية.":"Sync failed. Keep a backup."):(currentLang==="ar"?"تم التحقق من الحفظ السحابي.":"Cloud save verified."));
     }
-   }catch(err){toast(currentLang==="ar"?"تعذر حل التعارض. بيانات الجهاز لم تُحذف.":"Could not resolve conflict. Local data was kept.");console.error(err)}
+   }catch(err){toast(currentLang==="ar"?"تعذر حل التعارض. احتُفظ بالبيانات المحلية.":"Could not resolve conflict. Local data was kept.");console.error(err)}
    finally{syncButton.disabled=false}
   });window.addEventListener("offline",()=>setSyncStatus(currentLang==="ar"?"غير متصل — ستتم المزامنة لاحقاً":currentLang==="fr"?"Hors ligne — synchronisation ultérieure":"Offline — sync will resume later","busy"));
  window.addEventListener("online",()=>{if(currentUser&&cloud)syncCloud();else setSyncStatus(currentLang==="ar"?"متصل بالإنترنت":currentLang==="fr"?"Connecté":"Online","ok")});

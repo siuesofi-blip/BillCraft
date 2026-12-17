@@ -26,8 +26,8 @@ assert.ok(appVersion, "app.js cache version missing");
 assert.ok(advancedVersion, "advanced.js cache version missing");
 assert.ok(cssVersion, "styles.css cache version missing");
 assert.match(html, /sync-safety\.js\?v=26/, "Sync safety helper must be loaded before app.js");
-assert.ok(html.indexOf("sync-safety.js?v=26") < html.indexOf("app.js?v=26"), "Sync safety helper must load before app.js");
-assert.ok(sw.includes("sync-safety.js?v=26"), "Service worker sync safety helper version mismatch");
+assert.ok(html.indexOf("sync-safety.js?v=27") < html.indexOf("app.js?v=27"), "Sync safety helper must load before app.js");
+assert.ok(sw.includes("sync-safety.js?v=27"), "Service worker sync safety helper version mismatch");
 assert.equal(advancedVersion, appVersion, "app.js and advanced.js versions differ");
 assert.ok(sw.includes("app.js?v=" + appVersion), "service worker app.js version mismatch");
 assert.ok(sw.includes("advanced.js?v=" + appVersion), "service worker advanced.js version mismatch");
@@ -53,6 +53,9 @@ assert.ok(app.includes("async function loadLatestCloudData(user)"), "Conflict re
 assert.ok(app.includes("await loadLatestCloudData(currentUser)"), "Manual conflict resolution must use cloud-only recovery");
 assert.ok(app.includes("BillCraftSyncSafety.shouldRejectRemoteWrite"), "Strict timestamp conflict check missing");
 assert.ok(app.includes("BillCraftSyncSafety.isUniqueViolation"), "Concurrent first-insert conflict check missing");
+assert.ok(app.includes("JSON.stringify(normalizeDB(verify.data.payload))!==JSON.stringify(snapshot)"), "Cloud payload must be verified as well as timestamp");
+assert.ok(app.includes("let backupData=conflictRecoveryData||db"), "In-memory conflict backup must be preferred when local storage is full");
+assert.ok(app.includes("conflictRecoveryData=normalizeDB(data)"), "Conflict backup must be retained in memory");
 assert.ok(app.includes('.insert({user_id:userId,payload:snapshot,updated_at:stamp})'), "Initial cloud save must use insert rather than upsert");
 assert.ok(syncSafety, "Sync safety helper failed to initialize");
 assert.equal(syncSafety.shouldRejectRemoteWrite("2026-12-17T09:00:00.000Z","2026-12-17T09:00:01.000Z"), false, "Older cloud version should allow a conditional update");
@@ -65,7 +68,7 @@ assert.equal(syncSafety.isUniqueViolation({code:"42P01"}), false, "Unrelated dat
 assert.ok(config.includes("https://") && /anonKey\s*:\s*"sb_publishable_/.test(config), "Supabase publishable configuration missing");
 const configCode = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(!/service[_-]?role|secret_key/i.test(configCode), "A secret key must never be shipped to the browser");
-assert.match(readme, /BillCraft V26/, "README version is outdated");
+assert.match(readme, /BillCraft V27/, "README version is outdated");
 
 console.log("BillCraft static validation passed.");
 console.log("Asset versions: app=" + appVersion + ", advanced=" + advancedVersion + ", css=" + cssVersion);

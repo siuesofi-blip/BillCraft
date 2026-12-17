@@ -13,7 +13,7 @@ const translations = {
 };
 
 function loadDB(){try{return normalizeDB(JSON.parse(localStorage.getItem(DB_KEY)||"{}"))}catch{return normalizeDB()}}
-function saveDB(){db=normalizeDB(db);const key=DB_KEY+(currentUser?"_"+currentUser.id:"");const previous=Date.parse(localStorage.getItem(key+"_updated")||"")||0;const stamp=new Date(Math.max(Date.now(),previous+1)).toISOString();localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",stamp);renderAll();if(currentUser&&cloud)void syncCloud();}
+function saveDB(){db=normalizeDB(db);const key=DB_KEY+(currentUser?"_"+currentUser.id:"");const previous=Date.parse(localStorage.getItem(key+"_updated")||"")||0;const stamp=new Date(Math.max(Date.now(),previous+1)).toISOString();try{const serialized=JSON.stringify(db);localStorage.setItem(key,serialized);localStorage.setItem(key+"_updated",stamp)}catch(err){setSyncStatus("تعذر الحفظ على هذا الجهاز — صدّر نسخة احتياطية فوراً","error");console.error("BillCraft local save:",err);renderAll();return false}renderAll();if(currentUser&&cloud){clearTimeout(syncTimer);syncTimer=setTimeout(()=>{void syncCloud()},700)}return true}
 function setSyncStatus(message,state="ok"){const el=$("#syncStatus");if(el){el.querySelector("span").textContent=message;el.dataset.state=state}}
 function showAuth(message="",warning=false){document.body.classList.add("auth-required");$("#authScreen").hidden=false;$("#authMessage").textContent=message;$("#setupWarning").hidden=!warning}
 function hideAuth(){document.body.classList.remove("auth-required");$("#authScreen").hidden=true}

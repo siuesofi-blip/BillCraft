@@ -27,7 +27,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="offline-pill" id="syncStatus"><i></i><span>متصل بالمزامنة السحابية</span></div>
-        <div class="sidebar-note">BILLCRAFT <span>V2.1</span></div>
+        <div class="sidebar-note">BILLCRAFT <span>V19</span></div>
       </div>
     </aside>
     <main class="main">
@@ -63,7 +63,7 @@
         <div class="toolbar"><button class="btn btn-secondary" id="exportInvoicesCSV" type="button" data-i18n="exportCSV">تصدير CSV</button><input id="invoiceSearch" class="search" type="search" placeholder="ابحث برقم الفاتورة أو اسم العميل..." data-i18n-placeholder="searchInvoices"><select id="statusFilter" class="filter"><option value="all" data-i18n="allStatuses">كل الحالات</option><option value="paid" data-i18n="paid">مدفوعة</option><option value="unpaid" data-i18n="unpaid">غير مدفوعة</option><option value="overdue" data-i18n="overdue">متأخرة</option></select></div>
         <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th data-i18n="invoiceNo">رقم الفاتورة</th><th data-i18n="client">العميل</th><th data-i18n="date">التاريخ</th><th data-i18n="dueDate">تاريخ الاستحقاق</th><th data-i18n="amount">المبلغ</th><th data-i18n="status">الحالة</th><th data-i18n="actions">إجراءات</th></tr></thead><tbody id="invoiceTable"><tr><td colspan="7" class="empty-cell" data-i18n="noInvoices">لا توجد فواتير بعد. أنشئ فاتورتك الأولى.</td></tr></tbody></table></div></div>
       </section>
-      <section class="page" id="page-quotes"><div class="welcome-row"><div><p class="eyebrow">SALES</p><h1>عروض الأسعار</h1><p class="muted">أنشئ عرضاً وأرسله للعميل ثم حوّله إلى فاتورة عند الموافقة.</p></div><button class="btn btn-primary" id="newQuoteBtn">＋ عرض سعر جديد</button></div><div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح حتى</th><th>المبلغ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="quoteTable"></tbody></table></div></div></section>
+      <section class="page" id="page-quotes"><div class="welcome-row"><div><p class="eyebrow">SALES</p><h1 data-i18n="quotes">عروض الأسعار</h1><p class="muted" data-i18n="quotesSub">أنشئ عروض الأسعار وأرسلها ثم حوّل المقبول منها إلى فواتير.</p></div><button class="btn btn-primary" id="newQuoteBtn">＋ <span data-i18n="newQuote">عرض سعر جديد</span></button></div><div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th data-i18n="quoteNumber">رقم العرض</th><th data-i18n="quoteClient">العميل</th><th data-i18n="quoteDate">التاريخ</th><th data-i18n="quoteExpiry">صالح حتى</th><th data-i18n="quoteAmount">المبلغ</th><th data-i18n="quoteStatus">الحالة</th><th data-i18n="quoteActions">إجراءات</th></tr></thead><tbody id="quoteTable"></tbody></table></div></div></section>
       <section class="page" id="page-clients">
         <div class="welcome-row"><div><p class="eyebrow" data-i18n="directory">دليل العملاء</p><h1 data-i18n="clients">العملاء</h1><p class="muted" data-i18n="clientsSub">احتفظ ببيانات عملائك للرجوع إليها بسرعة.</p></div><button class="btn btn-primary" id="addClientBtn">＋ <span data-i18n="addClient">إضافة عميل</span></button></div>
         <div class="toolbar"><input id="clientSearch" class="search" type="search" placeholder="ابحث عن عميل..." data-i18n-placeholder="searchClients"></div>

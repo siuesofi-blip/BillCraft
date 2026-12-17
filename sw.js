@@ -1,5 +1,5 @@
-const CACHE="billcraft-v22-cache";
-const ASSETS=["./","./index.html","./styles.css?v=17","./app.js?v=22","./advanced.js?v=22","./supabase-config.js","./manifest.webmanifest","./icon.svg"];
+const CACHE="billcraft-v23-cache";
+const ASSETS=["./","./index.html","./styles.css?v=17","./app.js?v=23","./advanced.js?v=23","./supabase-config.js","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{

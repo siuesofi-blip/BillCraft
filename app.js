@@ -100,15 +100,22 @@ async function loadCloudData(user){
     .eq("user_id",user.id).eq("updated_at",cloudStamp).select("updated_at").maybeSingle();
    if(w.error)throw w.error;
    if(w.data){
-    const check=await cloud.from("billcraft_data").select("updated_at").eq("user_id",user.id).maybeSingle();
+    const check=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
     if(check.error)throw check.error;
     if(check.data&&check.data.updated_at===localStamp){db=localData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",localStamp)}
-    else{await saveRecoveryCopy(key,localData);db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",check.data?.updated_at||cloudStamp);conflictDetected=true}
-   }else{await saveRecoveryCopy(key,localData);db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp);conflictDetected=true}
+    else{
+     await saveRecoveryCopy(key,localData);
+     if(!check.data?.payload)throw Error("تغيرت النسخة السحابية أثناء تسجيل الدخول وتعذر جلب أحدث بياناتها.");
+     db=normalizeDB(check.data.payload);localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",check.data.updated_at);conflictDetected=true;
+    }
+   }else{
+    await saveRecoveryCopy(key,localData);
+    db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp);conflictDetected=true;
+   }
   }else{
    if(localData&&localSerialized!==remoteSerialized){
     await saveRecoveryCopy(key,localData);
-    if(Number.isFinite(localTime)&&Number.isFinite(cloudTime)&&localTime===cloudTime)conflictDetected=true;
+    conflictDetected=true;
    }
    db=remoteData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp||new Date().toISOString());
   }

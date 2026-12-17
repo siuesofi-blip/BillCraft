@@ -17,3 +17,10 @@ body.auth-required .app-shell{display:none}.auth-screen{min-height:100vh;display
 
 /* Business identity assets */
 .media-settings{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}.media-settings h3{font-size:14px;margin:0 0 6px}.media-settings>p{font-size:12px}.media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.media-field{min-width:0;background:#100d18;border:1px solid var(--line);border-radius:12px;padding:12px}.media-field label{display:block;margin:0 0 10px!important}.media-field input{font-size:11px;padding:8px!important}.media-field img{display:block;max-width:100%;max-height:90px;object-fit:contain;margin:10px auto 4px}.media-field img[hidden],.media-field button[hidden]{display:none}@media(max-width:560px){.media-grid{grid-template-columns:1fr}}
+
+
+/* BillCraft V21 utility actions */
+#syncNowBtn,#installAppBtn{padding:8px 11px;font-size:11px;white-space:nowrap}
+#syncNowBtn:disabled{opacity:.55;cursor:wait}
+#installAppBtn[hidden]{display:none}
+@media(max-width:480px){#syncNowBtn,#installAppBtn{padding:7px 8px;font-size:10px}.top-actions{gap:5px}}

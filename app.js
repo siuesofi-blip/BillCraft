@@ -49,9 +49,9 @@ async function syncCloud(){
     throw write.error;
    }
   }
-  const verify=await cloud.from("billcraft_data").select("updated_at").eq("user_id",userId).maybeSingle();
+  const verify=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",userId).maybeSingle();
   if(verify.error)throw verify.error;
-  if(!verify.data||verify.data.updated_at!==stamp){
+  if(!verify.data||verify.data.updated_at!==stamp||JSON.stringify(normalizeDB(verify.data.payload))!==JSON.stringify(snapshot)){
    const conflict=new Error("تغيرت النسخة السحابية قبل تأكيد الحفظ. أعد تحميل أحدث نسخة لتجنب فقدان التعديلات.");
    conflict.name="BillCraftConflictError";throw conflict;
   }
@@ -102,7 +102,7 @@ async function loadCloudData(user){
    if(w.data){
     const check=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
     if(check.error)throw check.error;
-    if(check.data&&check.data.updated_at===localStamp){db=localData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",localStamp)}
+    if(check.data&&check.data.updated_at===localStamp&&JSON.stringify(normalizeDB(check.data.payload))===JSON.stringify(localData)){db=localData;localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",localStamp)}
     else{
      await saveRecoveryCopy(key,localData);
      if(!check.data?.payload)throw Error("تغيرت النسخة السحابية أثناء تسجيل الدخول وتعذر جلب أحدث بياناتها.");

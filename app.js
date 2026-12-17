@@ -144,7 +144,53 @@ async function loadCloudData(user){
 async function activateSession(session){if(sessionActivation)return sessionActivation;currentUser=session.user;sessionActivation=(async()=>{try{await loadCloudData(currentUser);hideAuth()}catch(err){if(!navigator.onLine){const cached=localStorage.getItem(DB_KEY+"_"+currentUser.id);if(cached){try{db=normalizeDB(JSON.parse(cached));fillSettings();renderAll();hideAuth();setSyncStatus("وضع عدم الاتصال — ستتم المزامنة عند عودة الإنترنت","busy");return}catch{}}}currentUser=null;showAuth("تعذر تحميل بيانات الحساب: "+(err.message||"تحقق من إعداد قاعدة البيانات"))}})();try{return await sessionActivation}finally{sessionActivation=null}}
 function renderAuthMode(){const s=authMode==="signup",r=authMode==="reset",n=authMode==="newpassword";$("#authTitle").textContent=s?"أنشئ حسابك":r?"استعادة كلمة المرور":n?"تعيين كلمة مرور جديدة":"تسجيل الدخول";$("#authDescription").textContent=r?"أدخل بريدك لإرسال رابط الاستعادة.":n?"أدخل كلمة مرور جديدة لحسابك.":"سجّل الدخول لحفظ فواتيرك ومزامنتها بأمان بين أجهزتك.";$("#authSubmit").textContent=s?"إنشاء حساب":r?"إرسال رابط الاستعادة":n?"حفظ كلمة المرور الجديدة":"تسجيل الدخول";$("#passwordLabel").hidden=r;$("#passwordLabel span").textContent=n?"كلمة المرور الجديدة":"كلمة المرور";$("#authPassword").placeholder=n?"أدخل كلمة مرور جديدة":"8 أحرف على الأقل";$("#authPassword").autocomplete=n?"new-password":"current-password";$("#authPassword").required=!r;$("#authPassword").value="";$("#authMode").hidden=r||n;$("#forgotPassword").hidden=r||n;$("#resendVerification").hidden=r||n}
 function authError(e){const m=String(e&&e.message||"حدث خطأ");if(/invalid login credentials/i.test(m))return"البريد أو كلمة المرور غير صحيحة.";if(/already registered/i.test(m))return"هذا البريد مسجل بالفعل. سجّل الدخول.";return m}
-async function initCloudAuth(){const cfg=window.BILLCRAFT_SUPABASE||{};if(!cfg.url||!cfg.anonKey||!window.supabase||!window.supabase.createClient){showAuth("يلزم إعداد الاتصال السحابي أولاً.",true);return}cloud=window.supabase.createClient(cfg.url,cfg.anonKey);$("#authForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("#authEmail").value.trim(),password=$("#authPassword").value;const b=$("#authSubmit");b.disabled=true;$("#authMessage").textContent="يرجى الانتظار…";try{let r;if(authMode==="signup")r=await cloud.auth.signUp({email,password,options:{emailRedirectTo:"https://siuesofi-blip.github.io/BillCraft/"}});else if(authMode==="signin")r=await cloud.auth.signInWithPassword({email,password});else if(authMode==="newpassword"){r=await cloud.auth.updateUser({password});if(!r.error){authMode="signin";$("#authMessage").textContent="تم تغيير كلمة المرور. سجّل الدخول الآن.";renderAuthMode();return}}else r=await cloud.auth.resetPasswordForEmail(email,{redirectTo:"https://siuesofi-blip.github.io/BillCraft/"});if(r.error)throw r.error;if(authMode==="signup"&&!r.data.session)$("#authMessage").textContent="تم إنشاء الحساب. تحقق من بريدك ثم سجّل الدخول.";else if(authMode==="reset")$("#authMessage").textContent="إذا كان البريد مسجلاً فسيصلك رابط الاستعادة.";else if(r.data.session)await activateSession(r.data.session)}catch(err){$("#authMessage").textContent=authError(err)}finally{b.disabled=false}});$("#authMode").onclick=()=>{authMode=authMode==="signup"?"signin":"signup";renderAuthMode()};$("#forgotPassword").onclick=()=>{authMode="reset";renderAuthMode()};$("#resendVerification").onclick=async()=>{const email=$("#authEmail").value.trim();if(!email){$("#authMessage").textContent="أدخل بريدك الإلكتروني أولاً.";$("#authEmail").focus();return}const b=$("#resendVerification");b.disabled=true;$("#authMessage").textContent="جارٍ طلب رسالة تحقق جديدة…";try{const r=await cloud.auth.resend({type:"signup",email,options:{emailRedirectTo:"https://siuesofi-blip.github.io/BillCraft/"}});if(r.error)throw r.error;$("#authMessage").textContent="إذا كان الحساب يحتاج إلى تأكيد، فستصلك رسالة جديدة. افحص الوارد والرسائل غير المرغوب فيها."}catch(err){$("#authMessage").textContent=authError(err)}finally{b.disabled=false}};cloud.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){authMode="newpassword";showAuth("أدخل كلمة مرور جديدة.");renderAuthMode()}if(event==="SIGNED_IN"&&session&&!currentUser)activateSession(session);if(event==="SIGNED_OUT"){currentUser=null;showAuth("تم تسجيل الخروج.")}});const s=await cloud.auth.getSession();if(s.error){showAuth(s.error.message);return}if(s.data.session)await activateSession(s.data.session);else showAuth()}
+async function initCloudAuth(){
+ const form=$("#authForm");
+ if(!form)return;
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!cloud){$("#authMessage").textContent="الاتصال السحابي لم يجهز بعد. حدّث الصفحة وحاول مجدداً.";return}
+  const email=$("#authEmail").value.trim(),password=$("#authPassword").value,b=$("#authSubmit");
+  b.disabled=true;$("#authMessage").textContent="يرجى الانتظار…";
+  try{
+   let r;
+   if(authMode==="signup")r=await cloud.auth.signUp({email,password,options:{emailRedirectTo:"https://siuesofi-blip.github.io/BillCraft/"}});
+   else if(authMode==="signin")r=await cloud.auth.signInWithPassword({email,password});
+   else if(authMode==="newpassword"){
+    r=await cloud.auth.updateUser({password});
+    if(!r.error){authMode="signin";$("#authMessage").textContent="تم تغيير كلمة المرور. سجّل الدخول الآن.";renderAuthMode();return}
+   }else r=await cloud.auth.resetPasswordForEmail(email,{redirectTo:"https://siuesofi-blip.github.io/BillCraft/"});
+   if(r.error)throw r.error;
+   if(authMode==="signup"&&!r.data.session)$("#authMessage").textContent="تم إنشاء الحساب. تحقق من بريدك ثم سجّل الدخول.";
+   else if(authMode==="reset")$("#authMessage").textContent="إذا كان البريد مسجلاً فسيصلك رابط الاستعادة.";
+   else if(r.data.session)await activateSession(r.data.session);
+  }catch(err){$("#authMessage").textContent=authError(err)}
+  finally{b.disabled=false}
+ });
+ $("#authMode").onclick=()=>{authMode=authMode==="signup"?"signin":"signup";renderAuthMode()};
+ $("#forgotPassword").onclick=()=>{authMode="reset";renderAuthMode()};
+ $("#resendVerification").onclick=async()=>{
+  const email=$("#authEmail").value.trim();
+  if(!email){$("#authMessage").textContent="أدخل بريدك الإلكتروني أولاً.";$("#authEmail").focus();return}
+  if(!cloud){$("#authMessage").textContent="الاتصال السحابي غير جاهز. حدّث الصفحة وحاول مجدداً.";return}
+  const b=$("#resendVerification");b.disabled=true;$("#authMessage").textContent="جارٍ طلب رسالة تحقق جديدة…";
+  try{const r=await cloud.auth.resend({type:"signup",email,options:{emailRedirectTo:"https://siuesofi-blip.github.io/BillCraft/"}});if(r.error)throw r.error;$("#authMessage").textContent="إذا كان الحساب يحتاج إلى تأكيد، فستصلك رسالة جديدة. افحص الوارد والرسائل غير المرغوب فيها."}
+  catch(err){$("#authMessage").textContent=authError(err)}finally{b.disabled=false}
+ };
+ const cfg=window.BILLCRAFT_SUPABASE||{};
+ if(!cfg.url||!cfg.anonKey){showAuth("إعداد الاتصال السحابي ناقص. راجع إعدادات BillCraft.",true);return}
+ for(let attempt=0;attempt<20&&(!window.supabase||!window.supabase.createClient);attempt++)await new Promise(resolve=>setTimeout(resolve,250));
+ if(!window.supabase||!window.supabase.createClient){showAuth("تعذر تحميل مكتبة تسجيل الدخول. تحقق من الإنترنت ثم حدّث الصفحة.",false);return}
+ try{cloud=window.supabase.createClient(cfg.url,cfg.anonKey)}
+ catch(err){showAuth("تعذر تهيئة الاتصال السحابي: "+(err.message||"خطأ غير معروف"));return}
+ cloud.auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY"){authMode="newpassword";showAuth("أدخل كلمة مرور جديدة.");renderAuthMode()}
+  if(event==="SIGNED_IN"&&session&&!currentUser)activateSession(session);
+  if(event==="SIGNED_OUT"){currentUser=null;showAuth("تم تسجيل الخروج.")}
+ });
+ try{const s=await cloud.auth.getSession();if(s.error)throw s.error;if(s.data.session)await activateSession(s.data.session);else showAuth()}
+ catch(err){showAuth("تعذر التحقق من جلسة الحساب: "+authError(err))}
+}
 function t(k){return (translations[currentLang]||translations.ar)[k]||translations.ar[k]||k}
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(n,c=db.business.currency||"DZD"){try{return new Intl.NumberFormat(currentLang==="ar"?"ar-DZ":currentLang==="fr"?"fr-FR":"en-US",{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(n)||0)}catch{return (Number(n)||0).toFixed(2)+" "+c}}

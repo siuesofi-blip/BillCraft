@@ -25,7 +25,7 @@ const cssVersion = assetVersion("styles.css");
 assert.ok(appVersion, "app.js cache version missing");
 assert.ok(advancedVersion, "advanced.js cache version missing");
 assert.ok(cssVersion, "styles.css cache version missing");
-assert.match(html, /sync-safety\.js\?v=26/, "Sync safety helper must be loaded before app.js");
+assert.match(html, /sync-safety\.js\?v=27/, "Sync safety helper must be loaded before app.js");
 assert.ok(html.indexOf("sync-safety.js?v=27") < html.indexOf("app.js?v=27"), "Sync safety helper must load before app.js");
 assert.ok(sw.includes("sync-safety.js?v=27"), "Service worker sync safety helper version mismatch");
 assert.equal(advancedVersion, appVersion, "app.js and advanced.js versions differ");

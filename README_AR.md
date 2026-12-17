@@ -1,4 +1,4 @@
-# BillCraft V21 — إدارة الأعمال والفواتير
+# BillCraft V22 — إدارة الأعمال والفواتير
 
 ## رابط التطبيق
 https://siuesofi-blip.github.io/BillCraft/

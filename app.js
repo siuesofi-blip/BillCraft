@@ -151,3 +151,28 @@ function previewInvoice(id){const x=(db.invoices||[]).find(v=>v.id===id);if(x)op
 function previewQuote(id){const x=(db.quotes||[]).find(v=>v.id===id);if(x)openBusinessDocumentPreview(x,"quote")}
 document.addEventListener("click",function(e){const x=e.target.closest("[data-qaction=preview]");if(x)previewQuote(x.dataset.id)});
 
+
+
+// BillCraft V21: manual sync, connection state, and supported PWA installation.
+(()=>{
+ const syncButton=$("#syncNowBtn"),installButton=$("#installAppBtn");
+ let installPrompt=null;
+ if(syncButton)syncButton.addEventListener("click",async()=>{
+  if(!navigator.onLine){toast(currentLang==="ar"?"لا يوجد اتصال بالإنترنت. ستتم المزامنة عند عودته.":currentLang==="fr"?"Aucune connexion Internet. La synchronisation reprendra en ligne.":"You're offline. Sync will resume when you're online.");return}
+  if(!currentUser||!cloud){toast(currentLang==="ar"?"سجّل الدخول أولاً.":"Please sign in first.");return}
+  syncButton.disabled=true;
+  await syncCloud();
+  syncButton.disabled=false;
+  const failed=$("#syncStatus")?.dataset.state==="error";
+  toast(failed?(currentLang==="ar"?"فشلت المزامنة. احتفظ بنسخة احتياطية.":"Sync failed. Keep a backup."):(currentLang==="ar"?"تمت محاولة المزامنة والتحقق من الحفظ.":currentLang==="fr"?"Synchronisation vérifiée.":"Sync verified."));
+ });
+ window.addEventListener("offline",()=>setSyncStatus(currentLang==="ar"?"غير متصل — ستتم المزامنة لاحقاً":currentLang==="fr"?"Hors ligne — synchronisation ultérieure":"Offline — sync will resume later","busy"));
+ window.addEventListener("online",()=>{if(currentUser&&cloud)syncCloud();else setSyncStatus(currentLang==="ar"?"متصل بالإنترنت":currentLang==="fr"?"Connecté":"Online","ok")});
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.hidden=false});
+ if(installButton)installButton.addEventListener("click",async()=>{
+  if(!installPrompt){toast(currentLang==="ar"?"استخدم قائمة المتصفح ثم اختر إضافة إلى الشاشة الرئيسية.":currentLang==="fr"?"Utilisez le menu du navigateur puis Ajouter à l'écran d'accueil.":"Use your browser menu and choose Add to Home screen.");return}
+  installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;
+ });
+ window.addEventListener("appinstalled",()=>{if(installButton)installButton.hidden=true;toast(currentLang==="ar"?"تم تثبيت BillCraft.":currentLang==="fr"?"BillCraft est installé.":"BillCraft installed.")});
+ if(installButton&&window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)installButton.hidden=true;
+})();

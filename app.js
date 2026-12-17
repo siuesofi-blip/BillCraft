@@ -4,7 +4,7 @@ const DB_KEY = "billcraft_v1_data";
 const defaults = {business:{businessName:"",email:"",phone:"",address:"",currency:"DZD",tax:"0"},clients:[],products:[],invoices:[],quotes:[],expenses:[],recurring:[],stockMoves:[],schemaVersion:3};
 function normalizeDB(raw={}){const x=raw&&typeof raw==="object"?raw:{},products=Array.isArray(x.products)?x.products:[],attachIds=lines=>(Array.isArray(lines)?lines:[]).map(line=>{const item={...line};if(!item.productId){const p=products.find(p=>String(p.name||"").trim().toLowerCase()===String(item.name||"").trim().toLowerCase());if(p&&p.trackStock)item.productId=p.id}return item});return {...structuredClone(defaults),...x,business:{...defaults.business,...(x.business&&typeof x.business==="object"?x.business:{})},clients:Array.isArray(x.clients)?x.clients:[],products,invoices:(Array.isArray(x.invoices)?x.invoices:[]).map(i=>({...i,items:attachIds(i.items)})),quotes:(Array.isArray(x.quotes)?x.quotes:[]).map(q=>({...q,items:attachIds(q.items)})),expenses:Array.isArray(x.expenses)?x.expenses:[],recurring:Array.isArray(x.recurring)?x.recurring:[],stockMoves:Array.isArray(x.stockMoves)?x.stockMoves:[],schemaVersion:3}}
 let db = loadDB(), currentLang = localStorage.getItem("bc_lang") || "ar", lineCount=0;
-let cloud=null,currentUser=null,syncTimer=null,authMode="signup",syncQueue=Promise.resolve(),sessionActivation=null;
+let cloud=null,currentUser=null,syncTimer=null,authMode="signup",syncQueue=Promise.resolve(),sessionActivation=null,conflictRecoveryData=null;
 
 const translations = {
  ar:{currency:"العملة",workspace:"مساحة العمل",dashboard:"لوحة التحكم",invoices:"الفواتير",clients:"العملاء",products:"المنتجات والخدمات",settings:"الإعدادات",overview:"نظرة عامة",welcome:"مرحباً بك في BillCraft",welcomeSub:"أنشئ فواتير احترافية وتابع نشاطك التجاري بسهولة.",newInvoice:"فاتورة جديدة",totalInvoices:"إجمالي الفواتير",allTime:"كل الفترات",paidAmount:"المبالغ المحصلة",paidInvoices:"الفواتير المدفوعة",pendingAmount:"المبالغ المستحقة",unpaidInvoices:"الفواتير غير المدفوعة",recentInvoices:"أحدث الفواتير",recentSub:"آخر الفواتير التي أنشأتها",viewAll:"عرض الكل ←",invoiceNo:"رقم الفاتورة",client:"العميل",date:"التاريخ",amount:"المبلغ",status:"الحالة",noInvoices:"لا توجد فواتير بعد. أنشئ فاتورتك الأولى.",quickTip:"نصيحة سريعة",tipText:"أضف بيانات نشاطك التجاري من الإعدادات لتظهر تلقائياً على فواتيرك القادمة.",openSettings:"فتح الإعدادات",salesDocs:"مستندات البيع",manageInvoices:"أنشئ فواتيرك ونظّم مستنداتك.",dueDate:"تاريخ الاستحقاق",actions:"إجراءات",searchInvoices:"ابحث برقم الفاتورة أو اسم العميل...",allStatuses:"كل الحالات",paid:"مدفوعة",unpaid:"غير مدفوعة",directory:"دليل العملاء",clientsSub:"احتفظ ببيانات عملائك للرجوع إليها بسرعة.",addClient:"إضافة عميل",searchClients:"ابحث عن عميل...",catalog:"كتالوجك",productsSub:"أضف العناصر التي تبيعها لتستخدمها في الفواتير.",addProduct:"إضافة عنصر",itemName:"اسم العنصر",description:"الوصف",unitPrice:"سعر الوحدة",preferences:"التفضيلات",settingsSub:"خصص بيانات نشاطك التجاري والفواتير.",businessProfile:"بيانات النشاط التجاري",businessAssets:"الشعار والتوقيع والختم",logoLabel:"شعار النشاط",signatureLabel:"صورة التوقيع",stampLabel:"صورة الختم",mediaHelp:"ارفع صوراً اختيارية لتظهر في الفواتير وعروض الأسعار. تُضغط الصور تلقائياً وتُحفظ ضمن بيانات حسابك.",removeLogo:"إزالة الشعار",removeSignature:"إزالة التوقيع",removeStamp:"إزالة الختم",businessName:"اسم النشاط التجاري",email:"البريد الإلكتروني",phone:"رقم الهاتف",address:"العنوان",defaultCurrency:"العملة الافتراضية",taxDefault:"الضريبة الافتراضية (%)",saveSettings:"حفظ الإعدادات",dataManagement:"إدارة البيانات",dataDesc:"تتم مزامنة بياناتك مع حسابك سحابياً. نزّل نسخة احتياطية دورياً.",backup:"تنزيل نسخة احتياطية",restore:"استعادة نسخة احتياطية",clearData:"حذف جميع البيانات",offlineReady:"جاهز للعمل دون إنترنت",invoiceItems:"عناصر الفاتورة",addLine:"إضافة سطر",discount:"الخصم (%)",tax:"الضريبة (%)",notes:"ملاحظات",cancel:"إلغاء",saveInvoice:"حفظ الفاتورة",actions:"إجراءات",payments:"الدفعات",overdueInvoices:"الفواتير المتأخرة",overdue:"متأخرة",exportCSV:"تصدير CSV",draft:"مسودة",sent:"مرسل",accepted:"مقبول",rejected:"مرفوض",expired:"منتهي",partialPaid:"مدفوعة جزئياً",quotes:"عروض الأسعار",quotesSub:"أنشئ عروض الأسعار وأرسلها ثم حوّل المقبول منها إلى فواتير.",newQuote:"عرض سعر جديد",quoteNumber:"رقم العرض",quoteClient:"العميل",quoteDate:"التاريخ",quoteExpiry:"صالح حتى",quoteAmount:"المبلغ",quoteStatus:"الحالة",quoteActions:"إجراءات"},
@@ -68,7 +68,8 @@ async function syncCloud(){
  return syncQueue;
 }
 async function saveRecoveryCopy(key,data){
- try{localStorage.setItem(key+"_recovery_backup",JSON.stringify({savedAt:new Date().toISOString(),data:normalizeDB(data)}));return true}
+ conflictRecoveryData=normalizeDB(data);
+ try{localStorage.setItem(key+"_recovery_backup",JSON.stringify({savedAt:new Date().toISOString(),data:conflictRecoveryData}));return true}
  catch(err){console.warn("BillCraft recovery backup could not be stored:",err);return false}
 }
 async function loadLatestCloudData(user){
@@ -84,6 +85,7 @@ async function loadLatestCloudData(user){
  fillSettings();renderAll();setSyncStatus("تم تحميل أحدث نسخة سحابية دون الكتابة فوقها","ok");
 }
 async function loadCloudData(user){
+ conflictRecoveryData=null;
  setSyncStatus("جارٍ تحميل بياناتك…","busy");
  const key=DB_KEY+"_"+user.id,cached=localStorage.getItem(key),localStamp=localStorage.getItem(key+"_updated");
  let localData=null;
@@ -285,12 +287,13 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
     if($("#syncStatus")?.dataset.state==="conflict"){
      const recoveryKey=DB_KEY+"_"+currentUser.id+"_recovery_backup";
      let backupData=db;
-     try{const saved=JSON.parse(localStorage.getItem(recoveryKey)||"null");if(saved?.data)backupData=normalizeDB(saved.data)}catch{}
+     try{const saved=JSON.parse(localStorage.getItem(recoveryKey)||"null");if(saved?.data&&!conflictRecoveryData)backupData=normalizeDB(saved.data)}catch{}
      const msg=currentLang==="ar"?"يوجد تعارض بين نسختين. سيتم تنزيل نسخة احتياطية من بيانات هذا الجهاز أولاً، ثم تحميل النسخة السحابية الأحدث دون استبدالها ببيانات الجهاز. هل تريد المتابعة؟":currentLang==="fr"?"Conflit détecté. Une sauvegarde locale sera téléchargée avant de charger la dernière version cloud. Continuer ?":"A conflict exists. A local backup will be downloaded before loading the latest cloud copy without overwriting it. Continue?";
      if(!confirm(msg))return;
      const blob=new Blob([JSON.stringify(backupData,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
      a.href=url;a.download="billcraft-conflict-recovery-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
      await loadLatestCloudData(currentUser);
+     conflictRecoveryData=null;
      toast(currentLang==="ar"?"تم تنزيل النسخة الاحتياطية وتحميل أحدث نسخة سحابية.":"Backup downloaded and latest cloud copy loaded.");
     }else{
      await syncCloud();

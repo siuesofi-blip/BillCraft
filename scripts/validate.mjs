@@ -31,8 +31,8 @@ for (const id of ["syncNowBtn", "installAppBtn", "signOutBtn", "authForm", "invo
 }
 assert.ok(app.includes('$("#syncNowBtn")'), "Manual sync handler missing");
 assert.ok(app.includes("beforeinstallprompt"), "PWA install handler missing");
-assert.ok(config.includes("https://") && /anonKey\\s*:\\s*"sb_publishable_/.test(config), "Supabase publishable configuration missing");
-const configCode = config.replace(/^\\s*\\/\\/.*$/gm, "");
+assert.ok(config.includes("https://") && /anonKey\s*:\s*"sb_publishable_/.test(config), "Supabase publishable configuration missing");
+const configCode = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(!/service[_-]?role|secret_key/i.test(configCode), "A secret key must never be shipped to the browser");
 assert.match(readme, /BillCraft V21/, "README version is outdated");
 

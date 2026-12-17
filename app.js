@@ -58,7 +58,42 @@ async function syncCloud(){
  });
  return syncQueue;
 }
-async function loadCloudData(user){setSyncStatus("جارٍ تحميل بياناتك…","busy");const key=DB_KEY+"_"+user.id,cached=localStorage.getItem(key),localStamp=localStorage.getItem(key+"_updated");let localData=null;if(cached){try{localData=normalizeDB(JSON.parse(cached))}catch{localData=null}}const r=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;const cloudStamp=r.data&&r.data.updated_at||"";if(localData&&localStamp&&(!cloudStamp||Date.parse(localStamp)>=Date.parse(cloudStamp))){db=localData;const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:localStamp},{onConflict:"user_id"});if(w.error)throw w.error}else if(r.data&&r.data.payload){db=normalizeDB(r.data.payload);localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp||new Date().toISOString())}else{db=localData||(!localStorage.getItem("bc_legacy_migrated")?loadDB():structuredClone(defaults));const stamp=localStamp||new Date().toISOString();const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:stamp},{onConflict:"user_id"});if(w.error)throw w.error;localStorage.setItem("bc_legacy_migrated","1");localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",stamp)}fillSettings();renderAll();setSyncStatus("تمت المزامنة الآن","ok")}
+async function loadCloudData(user){
+ setSyncStatus("جارٍ تحميل بياناتك…","busy");
+ const key=DB_KEY+"_"+user.id,cached=localStorage.getItem(key),localStamp=localStorage.getItem(key+"_updated");
+ let localData=null;
+ if(cached){try{localData=normalizeDB(JSON.parse(cached))}catch{localData=null}}
+ const r=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
+ if(r.error)throw r.error;
+ const cloudStamp=r.data&&r.data.updated_at||"";
+ if(localData&&localStamp&&(!cloudStamp||Date.parse(localStamp)>=Date.parse(cloudStamp))){
+  db=localData;
+  if(r.data){
+   const w=await cloud.from("billcraft_data").update({payload:db,updated_at:localStamp}).eq("user_id",user.id).eq("updated_at",cloudStamp).select("updated_at").maybeSingle();
+   if(w.error)throw w.error;
+   if(!w.data){const conflict=new Error("تغيرت النسخة السحابية أثناء تسجيل الدخول. أعد المزامنة لتجنب استبدال بيانات أحدث.");conflict.name="BillCraftConflictError";throw conflict}
+  }else{
+   const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:localStamp},{onConflict:"user_id"});
+   if(w.error)throw w.error;
+  }
+ }else if(r.data&&r.data.payload){
+  if(localData&&localStamp){
+   try{localStorage.setItem(key+"_recovery_backup",JSON.stringify({savedAt:new Date().toISOString(),data:localData}))}catch(err){console.warn("BillCraft recovery backup could not be stored:",err)}
+  }
+  db=normalizeDB(r.data.payload);
+  localStorage.setItem(key,JSON.stringify(db));
+  localStorage.setItem(key+"_updated",cloudStamp||new Date().toISOString());
+ }else{
+  db=localData||(!localStorage.getItem("bc_legacy_migrated")?loadDB():structuredClone(defaults));
+  const stamp=localStamp||new Date().toISOString();
+  const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:stamp},{onConflict:"user_id"});
+  if(w.error)throw w.error;
+  localStorage.setItem("bc_legacy_migrated","1");
+  localStorage.setItem(key,JSON.stringify(db));
+  localStorage.setItem(key+"_updated",stamp);
+ }
+ fillSettings();renderAll();setSyncStatus("تمت المزامنة الآن","ok");
+}
 async function activateSession(session){if(sessionActivation)return sessionActivation;currentUser=session.user;sessionActivation=(async()=>{try{await loadCloudData(currentUser);hideAuth()}catch(err){if(!navigator.onLine){const cached=localStorage.getItem(DB_KEY+"_"+currentUser.id);if(cached){try{db=normalizeDB(JSON.parse(cached));fillSettings();renderAll();hideAuth();setSyncStatus("وضع عدم الاتصال — ستتم المزامنة عند عودة الإنترنت","busy");return}catch{}}}currentUser=null;showAuth("تعذر تحميل بيانات الحساب: "+(err.message||"تحقق من إعداد قاعدة البيانات"))}})();try{return await sessionActivation}finally{sessionActivation=null}}
 function renderAuthMode(){const s=authMode==="signup",r=authMode==="reset",n=authMode==="newpassword";$("#authTitle").textContent=s?"أنشئ حسابك":r?"استعادة كلمة المرور":n?"تعيين كلمة مرور جديدة":"تسجيل الدخول";$("#authDescription").textContent=r?"أدخل بريدك لإرسال رابط الاستعادة.":n?"أدخل كلمة مرور جديدة لحسابك.":"سجّل الدخول لحفظ فواتيرك ومزامنتها بأمان بين أجهزتك.";$("#authSubmit").textContent=s?"إنشاء حساب":r?"إرسال رابط الاستعادة":n?"حفظ كلمة المرور الجديدة":"تسجيل الدخول";$("#passwordLabel").hidden=r;$("#passwordLabel span").textContent=n?"كلمة المرور الجديدة":"كلمة المرور";$("#authPassword").placeholder=n?"أدخل كلمة مرور جديدة":"8 أحرف على الأقل";$("#authPassword").autocomplete=n?"new-password":"current-password";$("#authPassword").required=!r;$("#authPassword").value="";$("#authMode").hidden=r||n;$("#forgotPassword").hidden=r||n;$("#resendVerification").hidden=r||n}
 function authError(e){const m=String(e&&e.message||"حدث خطأ");if(/invalid login credentials/i.test(m))return"البريد أو كلمة المرور غير صحيحة.";if(/already registered/i.test(m))return"هذا البريد مسجل بالفعل. سجّل الدخول.";return m}

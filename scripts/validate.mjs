@@ -38,10 +38,13 @@ assert.ok(app.includes("Backup restored and synced"), "Backup cloud sync confirm
 assert.ok(app.includes("تعذر الحفظ على هذا الجهاز"), "Local storage failure warning missing");
 assert.ok(app.includes("clearTimeout(syncTimer)"), "Cloud sync debounce missing");
 assert.ok(app.includes("return false}renderAll()"), "Local save failure must stop before cloud sync");
+assert.ok(app.includes("BillCraftConflictError"), "Cloud conflict detection missing");
+assert.ok(app.includes('.eq("updated_at",remoteStamp)'), "Conditional cloud update missing");
+assert.ok(app.includes("billcraft-local-conflict-backup-"), "Conflict recovery backup missing");
 assert.ok(config.includes("https://") && /anonKey\s*:\s*"sb_publishable_/.test(config), "Supabase publishable configuration missing");
 const configCode = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(!/service[_-]?role|secret_key/i.test(configCode), "A secret key must never be shipped to the browser");
-assert.match(readme, /BillCraft V24/, "README version is outdated");
+assert.match(readme, /BillCraft V25/, "README version is outdated");
 
 console.log("BillCraft static validation passed.");
 console.log("Asset versions: app=" + appVersion + ", advanced=" + advancedVersion + ", css=" + cssVersion);

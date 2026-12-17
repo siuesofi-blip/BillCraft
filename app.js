@@ -18,7 +18,46 @@ function setSyncStatus(message,state="ok"){const el=$("#syncStatus");if(el){el.q
 function showAuth(message="",warning=false){document.body.classList.add("auth-required");$("#authScreen").hidden=false;$("#authMessage").textContent=message;$("#setupWarning").hidden=!warning}
 function hideAuth(){document.body.classList.remove("auth-required");$("#authScreen").hidden=true}
 function queueCloudSync(){if(!currentUser||!cloud)return;syncCloud()}
-async function syncCloud(){if(!currentUser||!cloud)return;const userId=currentUser.id;setSyncStatus("جارٍ حفظ التغييرات…","busy");const job=async()=>{if(!currentUser||currentUser.id!==userId||!cloud)return;const key=DB_KEY+"_"+userId;const raw=localStorage.getItem(key);const snapshot=raw?JSON.parse(raw):JSON.parse(JSON.stringify(db));const stamp=localStorage.getItem(key+"_updated")||new Date().toISOString();const r=await cloud.from("billcraft_data").upsert({user_id:userId,payload:snapshot,updated_at:stamp},{onConflict:"user_id"}).select("updated_at").single();if(r.error)throw r.error;const verify=await cloud.from("billcraft_data").select("updated_at").eq("user_id",userId).maybeSingle();if(verify.error)throw verify.error;if(!verify.data||Date.parse(verify.data.updated_at)!==Date.parse(stamp))throw Error("تعذر تأكيد حفظ النسخة السحابية");if(currentUser&&currentUser.id===userId&&localStorage.getItem(key+"_updated")===stamp)setSyncStatus("تم الحفظ السحابي والتحقق منه","ok")};syncQueue=syncQueue.catch(()=>{}).then(job).catch(err=>{setSyncStatus("فشل الحفظ السحابي — احتفظ بنسخة احتياطية","error");console.error("BillCraft cloud sync:",err)});return syncQueue}
+async function syncCloud(){
+ if(!currentUser||!cloud)return;
+ const userId=currentUser.id;
+ setSyncStatus("جارٍ فحص النسخة السحابية وحفظ التغييرات…","busy");
+ const job=async()=>{
+  if(!currentUser||currentUser.id!==userId||!cloud)return;
+  const key=DB_KEY+"_"+userId,raw=localStorage.getItem(key);
+  const snapshot=raw?JSON.parse(raw):JSON.parse(JSON.stringify(db));
+  const stamp=localStorage.getItem(key+"_updated")||new Date().toISOString();
+  const remote=await cloud.from("billcraft_data").select("updated_at").eq("user_id",userId).maybeSingle();
+  if(remote.error)throw remote.error;
+  let write;
+  if(remote.data){
+   const remoteStamp=remote.data.updated_at||"";
+   if(remoteStamp&&Date.parse(remoteStamp)>Date.parse(stamp)){
+    const conflict=new Error("توجد نسخة سحابية أحدث من بيانات هذا الجهاز. لم أكتب فوقها حفاظاً على بياناتك.");
+    conflict.name="BillCraftConflictError";throw conflict;
+   }
+   write=await cloud.from("billcraft_data").update({payload:snapshot,updated_at:stamp}).eq("user_id",userId).eq("updated_at",remoteStamp).select("updated_at").maybeSingle();
+   if(write.error)throw write.error;
+   if(!write.data){const conflict=new Error("تغيرت البيانات السحابية من جهاز آخر أثناء الحفظ. لم يتم استبدالها.");conflict.name="BillCraftConflictError";throw conflict}
+  }else{
+   write=await cloud.from("billcraft_data").upsert({user_id:userId,payload:snapshot,updated_at:stamp},{onConflict:"user_id"}).select("updated_at").single();
+   if(write.error)throw write.error;
+  }
+  const verify=await cloud.from("billcraft_data").select("updated_at").eq("user_id",userId).maybeSingle();
+  if(verify.error)throw verify.error;
+  if(!verify.data||Date.parse(verify.data.updated_at)!==Date.parse(stamp))throw Error("تعذر تأكيد حفظ النسخة السحابية");
+  if(currentUser&&currentUser.id===userId){
+   if(localStorage.getItem(key+"_updated")===stamp)setSyncStatus("تم الحفظ السحابي والتحقق منه","ok");
+   else{setSyncStatus("هناك تغييرات أحدث تنتظر المزامنة…","busy");clearTimeout(syncTimer);syncTimer=setTimeout(()=>void syncCloud(),900)}
+  }
+ };
+ syncQueue=syncQueue.catch(()=>{}).then(job).catch(err=>{
+  if(err?.name==="BillCraftConflictError")setSyncStatus(err.message,"conflict");
+  else setSyncStatus("فشل الحفظ السحابي — احتفظ بنسخة احتياطية","error");
+  console.error("BillCraft cloud sync:",err);
+ });
+ return syncQueue;
+}
 async function loadCloudData(user){setSyncStatus("جارٍ تحميل بياناتك…","busy");const key=DB_KEY+"_"+user.id,cached=localStorage.getItem(key),localStamp=localStorage.getItem(key+"_updated");let localData=null;if(cached){try{localData=normalizeDB(JSON.parse(cached))}catch{localData=null}}const r=await cloud.from("billcraft_data").select("payload,updated_at").eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;const cloudStamp=r.data&&r.data.updated_at||"";if(localData&&localStamp&&(!cloudStamp||Date.parse(localStamp)>=Date.parse(cloudStamp))){db=localData;const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:localStamp},{onConflict:"user_id"});if(w.error)throw w.error}else if(r.data&&r.data.payload){db=normalizeDB(r.data.payload);localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",cloudStamp||new Date().toISOString())}else{db=localData||(!localStorage.getItem("bc_legacy_migrated")?loadDB():structuredClone(defaults));const stamp=localStamp||new Date().toISOString();const w=await cloud.from("billcraft_data").upsert({user_id:user.id,payload:db,updated_at:stamp},{onConflict:"user_id"});if(w.error)throw w.error;localStorage.setItem("bc_legacy_migrated","1");localStorage.setItem(key,JSON.stringify(db));localStorage.setItem(key+"_updated",stamp)}fillSettings();renderAll();setSyncStatus("تمت المزامنة الآن","ok")}
 async function activateSession(session){if(sessionActivation)return sessionActivation;currentUser=session.user;sessionActivation=(async()=>{try{await loadCloudData(currentUser);hideAuth()}catch(err){if(!navigator.onLine){const cached=localStorage.getItem(DB_KEY+"_"+currentUser.id);if(cached){try{db=normalizeDB(JSON.parse(cached));fillSettings();renderAll();hideAuth();setSyncStatus("وضع عدم الاتصال — ستتم المزامنة عند عودة الإنترنت","busy");return}catch{}}}currentUser=null;showAuth("تعذر تحميل بيانات الحساب: "+(err.message||"تحقق من إعداد قاعدة البيانات"))}})();try{return await sessionActivation}finally{sessionActivation=null}}
 function renderAuthMode(){const s=authMode==="signup",r=authMode==="reset",n=authMode==="newpassword";$("#authTitle").textContent=s?"أنشئ حسابك":r?"استعادة كلمة المرور":n?"تعيين كلمة مرور جديدة":"تسجيل الدخول";$("#authDescription").textContent=r?"أدخل بريدك لإرسال رابط الاستعادة.":n?"أدخل كلمة مرور جديدة لحسابك.":"سجّل الدخول لحفظ فواتيرك ومزامنتها بأمان بين أجهزتك.";$("#authSubmit").textContent=s?"إنشاء حساب":r?"إرسال رابط الاستعادة":n?"حفظ كلمة المرور الجديدة":"تسجيل الدخول";$("#passwordLabel").hidden=r;$("#passwordLabel span").textContent=n?"كلمة المرور الجديدة":"كلمة المرور";$("#authPassword").placeholder=n?"أدخل كلمة مرور جديدة":"8 أحرف على الأقل";$("#authPassword").autocomplete=n?"new-password":"current-password";$("#authPassword").required=!r;$("#authPassword").value="";$("#authMode").hidden=r||n;$("#forgotPassword").hidden=r||n;$("#resendVerification").hidden=r||n}
@@ -159,15 +198,25 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
  const syncButton=$("#syncNowBtn"),installButton=$("#installAppBtn");
  let installPrompt=null;
  if(syncButton)syncButton.addEventListener("click",async()=>{
-  if(!navigator.onLine){toast(currentLang==="ar"?"لا يوجد اتصال بالإنترنت. ستتم المزامنة عند عودته.":currentLang==="fr"?"Aucune connexion Internet. La synchronisation reprendra en ligne.":"You're offline. Sync will resume when you're online.");return}
-  if(!currentUser||!cloud){toast(currentLang==="ar"?"سجّل الدخول أولاً.":"Please sign in first.");return}
-  syncButton.disabled=true;
-  await syncCloud();
-  syncButton.disabled=false;
-  const failed=$("#syncStatus")?.dataset.state==="error";
-  toast(failed?(currentLang==="ar"?"فشلت المزامنة. احتفظ بنسخة احتياطية.":"Sync failed. Keep a backup."):(currentLang==="ar"?"تمت محاولة المزامنة والتحقق من الحفظ.":currentLang==="fr"?"Synchronisation vérifiée.":"Sync verified."));
- });
- window.addEventListener("offline",()=>setSyncStatus(currentLang==="ar"?"غير متصل — ستتم المزامنة لاحقاً":currentLang==="fr"?"Hors ligne — synchronisation ultérieure":"Offline — sync will resume later","busy"));
+   if(!navigator.onLine){toast(currentLang==="ar"?"لا يوجد اتصال بالإنترنت. ستتم المزامنة عند عودته.":currentLang==="fr"?"Aucune connexion Internet. La synchronisation reprendra en ligne.":"Sync will resume when online.");return}
+   if(!currentUser||!cloud){toast(currentLang==="ar"?"سجّل الدخول أولاً.":"Please sign in first.");return}
+   syncButton.disabled=true;
+   try{
+    if($("#syncStatus")?.dataset.state==="conflict"){
+     const msg=currentLang==="ar"?"هناك نسخة أحدث في السحابة. سيتم تنزيل نسخة احتياطية من بيانات هذا الجهاز ثم تحميل النسخة السحابية. هل تريد المتابعة؟":"A newer cloud copy exists. A local backup will be downloaded before loading it. Continue?";
+     if(!confirm(msg))return;
+     const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+     a.href=url;a.download="billcraft-local-conflict-backup-"+today()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+     await loadCloudData(currentUser);
+     toast(currentLang==="ar"?"تم حفظ نسخة محلية احتياطية وتحميل أحدث نسخة سحابية.":"Local backup downloaded and latest cloud copy loaded.");
+    }else{
+     await syncCloud();
+     const state=$("#syncStatus")?.dataset.state;
+     toast(state==="conflict"?(currentLang==="ar"?"تعارض في البيانات؛ لم يتم استبدال النسخة السحابية. اضغط مزامنة مرة أخرى لحلّه بأمان.":"Data conflict detected; cloud data was not overwritten. Sync again to resolve safely."):state==="error"?(currentLang==="ar"?"فشلت المزامنة. احتفظ بنسخة احتياطية.":"Sync failed. Keep a backup."):(currentLang==="ar"?"تمت محاولة المزامنة والتحقق من الحفظ.":"Sync verified."));
+    }
+   }catch(err){toast(currentLang==="ar"?"تعذر حل التعارض. بيانات الجهاز لم تُحذف.":"Could not resolve conflict. Local data was kept.");console.error(err)}
+   finally{syncButton.disabled=false}
+  });window.addEventListener("offline",()=>setSyncStatus(currentLang==="ar"?"غير متصل — ستتم المزامنة لاحقاً":currentLang==="fr"?"Hors ligne — synchronisation ultérieure":"Offline — sync will resume later","busy"));
  window.addEventListener("online",()=>{if(currentUser&&cloud)syncCloud();else setSyncStatus(currentLang==="ar"?"متصل بالإنترنت":currentLang==="fr"?"Connecté":"Online","ok")});
  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.hidden=false});
  if(installButton)installButton.addEventListener("click",async()=>{

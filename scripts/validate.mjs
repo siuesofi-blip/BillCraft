@@ -40,6 +40,8 @@ for (const id of ["syncNowBtn", "installAppBtn", "signOutBtn", "authForm", "invo
 }
 assert.ok(app.includes('$("#syncNowBtn")'), "Manual sync handler missing");
 assert.ok(app.includes("renderAuthMode();initCloudAuth();"), "Supabase authentication initializer must be invoked");
+assert.ok(app.includes("$(\"[data-i18n-placeholder]\").forEach"), "Language placeholder updates must use querySelectorAll");
+assert.ok(!app.includes("$(\"[data-i18n-placeholder]\").forEach"), "Single-element query must not be used with forEach during startup");
 assert.ok(app.includes('form.addEventListener("submit"'), "Login form submit handler missing");
 assert.ok(app.includes('$("#authForm").requestSubmit()'), "Forgot-password action must submit when an email is already entered");
 assert.ok(app.includes('أدخل بريدك الإلكتروني أولاً') && app.includes('$("#authEmail").focus()'), "Forgot-password action must guide and focus the email field");
@@ -74,7 +76,7 @@ assert.equal(syncSafety.isUniqueViolation({code:"42P01"}), false, "Unrelated dat
 assert.ok(config.includes("https://") && /anonKey\s*:\s*"sb_publishable_/.test(config), "Supabase publishable configuration missing");
 const configCode = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(!/service[_-]?role|secret_key/i.test(configCode), "A secret key must never be shipped to the browser");
-assert.match(readme, /BillCraft V31/, "README version is outdated");
+assert.match(readme, /BillCraft V32/, "README version is outdated");
 
 console.log("BillCraft static validation passed.");
 console.log("Asset versions: app=" + appVersion + ", advanced=" + advancedVersion + ", css=" + cssVersion);

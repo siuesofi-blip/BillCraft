@@ -232,7 +232,7 @@ function populateClientSelect(){const s=$("#invoiceClient");if(!s)return;const o
 function applyLanguage(){
  document.documentElement.lang=currentLang;document.documentElement.dir=currentLang==="ar"?"rtl":"ltr";$("#languageSelect").value=currentLang;
  $$("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(t(k))el.textContent=t(k)});
- $("[data-i18n-placeholder]").forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));
+ document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));
  const stockHead=$("#productTable")?.closest("table")?.querySelector("thead tr")?.children[4];if(stockHead)stockHead.textContent=currentLang==="ar"?"المخزون":currentLang==="fr"?"Stock":"Stock";
  $("#pageTitle").textContent=t($(".nav-item.active")?.dataset.page||"dashboard");
 }

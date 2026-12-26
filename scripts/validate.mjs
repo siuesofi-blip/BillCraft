@@ -39,6 +39,8 @@ for (const id of ["syncNowBtn", "installAppBtn", "signOutBtn", "authForm", "invo
   assert.ok(html.includes('id="' + id + '"'), "Required UI element missing: " + id);
 }
 assert.ok(app.includes('$("#syncNowBtn")'), "Manual sync handler missing");
+assert.match(app, /void\s+initCloudAuth\s*\(\)\s*;/, "Supabase authentication initializer must be invoked");
+assert.ok(app.includes('form.addEventListener("submit"'), "Login form submit handler missing");
 assert.ok(app.includes("beforeinstallprompt"), "PWA install handler missing");
 assert.ok(advanced.includes("validDateOnly(r.nextDate)"), "Recurring date validation missing");
 assert.ok(app.includes("function validateBackupData(data)"), "Backup validation missing");
@@ -69,7 +71,7 @@ assert.equal(syncSafety.isUniqueViolation({code:"42P01"}), false, "Unrelated dat
 assert.ok(config.includes("https://") && /anonKey\s*:\s*"sb_publishable_/.test(config), "Supabase publishable configuration missing");
 const configCode = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(!/service[_-]?role|secret_key/i.test(configCode), "A secret key must never be shipped to the browser");
-assert.match(readme, /BillCraft V27/, "README version is outdated");
+assert.match(readme, /BillCraft V30/, "README version is outdated");
 
 console.log("BillCraft static validation passed.");
 console.log("Asset versions: app=" + appVersion + ", advanced=" + advancedVersion + ", css=" + cssVersion);

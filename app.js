@@ -168,7 +168,12 @@ async function initCloudAuth(){
   finally{b.disabled=false}
  });
  $("#authMode").onclick=()=>{authMode=authMode==="signup"?"signin":"signup";renderAuthMode()};
- $("#forgotPassword").onclick=()=>{authMode="reset";renderAuthMode()};
+ $("#forgotPassword").onclick=()=>{
+  authMode="reset";renderAuthMode();
+  const email=$("#authEmail").value.trim();
+  if(email){$("#authForm").requestSubmit()}
+  else{$("#authMessage").textContent="أدخل بريدك الإلكتروني أولاً، ثم اضغط «إرسال رابط الاستعادة»." ;$("#authEmail").focus()}
+ };
  $("#resendVerification").onclick=async()=>{
   const email=$("#authEmail").value.trim();
   if(!email){$("#authMessage").textContent="أدخل بريدك الإلكتروني أولاً.";$("#authEmail").focus();return}
@@ -359,6 +364,3 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
  if(installButton&&window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)installButton.hidden=true;
 })();
 
-
-// V30: initialize Supabase authentication and attach the login form handlers.
-void initCloudAuth();

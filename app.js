@@ -321,7 +321,7 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
 
 
 
-// BillCraft V21: manual sync, connection state, and supported PWA installation.
+// BillCraft V30: authentication initialization, manual sync, and PWA support.
 (()=>{
  const syncButton=$("#syncNowBtn"),installButton=$("#installAppBtn");
  let installPrompt=null;
@@ -358,3 +358,7 @@ document.addEventListener("click",function(e){const x=e.target.closest("[data-qa
  window.addEventListener("appinstalled",()=>{if(installButton)installButton.hidden=true;toast(currentLang==="ar"?"تم تثبيت BillCraft.":currentLang==="fr"?"BillCraft est installé.":"BillCraft installed.")});
  if(installButton&&window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)installButton.hidden=true;
 })();
+
+
+// V30: initialize Supabase authentication and attach the login form handlers.
+void initCloudAuth();
